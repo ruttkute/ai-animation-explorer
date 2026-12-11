@@ -922,16 +922,8 @@ async function runGenerate() {
     }
     if (!prompt) { setStatus2("Add a motion description so the model knows how to animate the image.", "error"); return; }
     if (prompt) input.prompt = prompt;
-    // Upload image to Replicate Files API first to get a hosted URL
-    setStatus2("Uploading your image...", "loading");
-    try {
-      const imageUrl = await uploadImageToReplicate(token);
-      input.image = imageUrl;
-    } catch(uploadErr) {
-      setStatus2("Image upload failed: " + uploadErr.message, "error");
-      genBtn.disabled = false;
-      return;
-    }
+    setStatus2("Preparing image...", "loading");
+    input.image = await compressImage(uploadedImageDataUri);
   } else if (activeTab === "code") {
     const code = document.getElementById("code-input").value.trim();
     if (code) input.prompt = "Create an animation based on this code: " + code.substring(0, 300);
@@ -1036,20 +1028,19 @@ function loadImage(file) {
   reader.readAsDataURL(file);
 }
 
-async function uploadImageToReplicate(token) {
-  const formData = new FormData();
-  formData.append("content", uploadedImageFile, uploadedImageFile.name);
-  const resp = await fetch("https://api.replicate.com/v1/files", {
-    method: "POST",
-    headers: { "Authorization": `Bearer ${token}` },
-    body: formData
+function compressImage(dataUri, maxWidth = 768, quality = 0.82) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > maxWidth) { h = Math.round(h * maxWidth / w); w = maxWidth; }
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.src = dataUri;
   });
-  if (!resp.ok) {
-    const err = await resp.json().catch(() => ({}));
-    throw new Error("Image upload failed: " + (err.detail || resp.status));
-  }
-  const data = await resp.json();
-  return data.urls?.get || data.etag;
 }
 function dragOver(e) { e.preventDefault(); document.getElementById("upload-zone").classList.add("drag-over"); }
 function dragLeave(e) { document.getElementById("upload-zone").classList.remove("drag-over"); }
