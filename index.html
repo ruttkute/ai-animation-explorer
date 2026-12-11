@@ -461,7 +461,7 @@
         </div>
         <textarea class="studio-textarea" id="image-prompt" rows="2" style="margin-top:8px"
           placeholder="Optional: describe the motion (e.g. 'camera slowly zooms in', 'subject walks forward', 'leaves blowing in wind')"></textarea>
-        <div style="font-size:0.72rem;color:var(--text3);margin-top:4px">Image-to-video animates your photo. For best results use HuggingFace demos — they accept direct image upload. Replicate requires a public image URL.</div>
+        <div style="font-size:0.72rem;color:var(--text3);margin-top:4px">Upload your image, write a motion description, pick a Replicate tool and click Generate — it animates right here in the dashboard. No external site needed. (Requires Replicate API key.)</div>
       </div>
 
       <!-- Code tab -->
@@ -544,7 +544,7 @@ const TOOLS = [
     desc:"State-of-the-art open-source text/image-to-video by Alibaba. Best open model for quality in 2026. Supports 480p and 720p.",
     hw:{ gpu:"16-24 GB VRAM", ram:"12+ GB", os:"Linux / Win" },
     hfSpace:"https://huggingface.co/spaces/Wan-AI/Wan2.1-T2V-14B",
-    hfI2V:"https://huggingface.co/spaces/Wan-AI/Wan2.1-I2V-14B",
+    hfI2V:"https://replicate.com/wan-ai/wan2.1-i2v-480p",
     replicateModel:"wan-ai/wan2.1-t2v-480p",
     replicateI2V:"wan-ai/wan2.1-i2v-480p",
     replicateInput:{ num_frames:16, num_inference_steps:20 },
@@ -748,14 +748,16 @@ const STUDIO_OPTS = {
       action:"open", url:"https://generative-manim.vercel.app" },
   ],
   image: [
-    { key:"wan21-i2v-hf", label:"Wan2.1 I2V (Free)", note:"Upload image directly — HuggingFace demo", badge:"free", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
-      action:"open", url:"https://huggingface.co/spaces/Wan-AI/Wan2.1-I2V-14B" },
-    { key:"ltx-i2v-hf", label:"LTX-Video I2V (Free)", note:"Image-to-video — HuggingFace demo", badge:"free", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
-      action:"open", url:"https://huggingface.co/spaces/Lightricks/LTX-Video" },
-    { key:"wan21-i2v-rp", label:"Wan2.1 I2V", note:"Image-to-video · needs public image URL · Replicate", badge:"api", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
-      action:"replicate", model:"wan-ai/wan2.1-i2v-480p", input:{ num_frames:16 }, needsImageUrl:true },
-    { key:"animatediff-rp2", label:"AnimateDiff", note:"Stylize and animate your image · Replicate", badge:"api", iconBg:"linear-gradient(135deg,#c026d3,#9333ea)", abbrev:"AD",
-      action:"replicate", model:"lucataco/animate-diff", input:{ gif_duration:"3s" } },
+    { key:"wan21-i2v-rp", label:"Wan2.1 I2V", note:"Animate your photo directly — via Replicate API", badge:"api", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
+      action:"replicate", model:"wan-ai/wan2.1-i2v-480p", input:{ num_frames:16, num_inference_steps:20 }, isI2V:true },
+    { key:"ltx-i2v-rp", label:"LTX-Video I2V", note:"Fast image-to-video directly in dashboard — Replicate", badge:"api", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
+      action:"replicate", model:"lightricks/ltx-video", input:{}, isI2V:true },
+    { key:"animatediff-rp2", label:"AnimateDiff", note:"Stylize and animate your image — Replicate", badge:"api", iconBg:"linear-gradient(135deg,#c026d3,#9333ea)", abbrev:"AD",
+      action:"replicate", model:"lucataco/animate-diff", input:{ gif_duration:"3s" }, isI2V:true },
+    { key:"wan21-i2v-hf", label:"Wan2.1 I2V (Free demo)", note:"No API key — opens on Replicate playground", badge:"free", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
+      action:"open", url:"https://replicate.com/wan-ai/wan2.1-i2v-480p" },
+    { key:"ltx-i2v-hf", label:"LTX-Video (Free demo)", note:"No API key — opens on Replicate playground", badge:"free", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
+      action:"open", url:"https://replicate.com/lightricks/ltx-video" },
   ],
   code: [
     { key:"genmanim-web", label:"Generative Manim", note:"Type description → AI writes + runs Manim", badge:"web", iconBg:"linear-gradient(135deg,#b45309,#d97706)", abbrev:"GM",
@@ -775,6 +777,7 @@ let activeTab = "text";
 let selectedOpt = null;
 let catFilter = "all";
 let stFilter = "all";
+let uploadedImageDataUri = null;
 
 function loadState() { try { userState = JSON.parse(localStorage.getItem("aie-v3") || "{}"); } catch { userState = {}; } }
 function saveState() { try { localStorage.setItem("aie-v3", JSON.stringify(userState)); } catch {} }
@@ -855,10 +858,13 @@ function updateActionBar() {
   }
 
   if (selectedOpt.action === "replicate") {
-    genBtn.disabled = false; genBtn.style.display = "inline-block";
+    const needsImg = selectedOpt.isI2V && !uploadedImageDataUri;
+    genBtn.disabled = needsImg; genBtn.style.display = "inline-block";
     openBtn.style.display = "none";
     copyBtn.style.display = "none";
-    statusEl.textContent = "Will generate via Replicate API (" + selectedOpt.model + ")";
+    statusEl.textContent = needsImg
+      ? "Upload an image above first, then click Generate"
+      : "Will generate via Replicate API (" + selectedOpt.model + ")";
     statusEl.className = "action-status";
   } else if (selectedOpt.action === "open") {
     genBtn.disabled = true; genBtn.style.display = "none";
@@ -910,12 +916,13 @@ async function runGenerate() {
   } else if (activeTab === "image") {
     const prompt = document.getElementById("image-prompt").value.trim();
     if (prompt) input.prompt = prompt;
-    if (selectedOpt.needsImageUrl) {
-      setStatus2("For image-to-video via Replicate, the image must be a public URL. Use 'Open in Browser' to try the HuggingFace demo instead — it supports direct image upload.", "error");
+    if (!uploadedImageDataUri) {
+      setStatus2("Upload an image first — drag a photo into the drop zone above.", "error");
       return;
     }
-    // Try passing image as text prompt hint
-    if (!prompt) { setStatus2("Add a motion description (what should happen in the video).", "error"); return; }
+    // Pass image as base64 data URI — Replicate accepts this for image inputs
+    input.image = uploadedImageDataUri;
+    if (!prompt) { setStatus2("Add a motion description so the model knows how to animate the image.", "error"); return; }
   } else if (activeTab === "code") {
     const code = document.getElementById("code-input").value.trim();
     if (code) input.prompt = "Create an animation based on this code: " + code.substring(0, 300);
@@ -1008,11 +1015,13 @@ function loadImage(file) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = e => {
+    uploadedImageDataUri = e.target.result;
     const preview = document.getElementById("img-preview");
     const ph = document.getElementById("upload-ph");
-    preview.src = e.target.result;
+    preview.src = uploadedImageDataUri;
     preview.style.display = "block";
     ph.style.display = "none";
+    updateActionBar();
   };
   reader.readAsDataURL(file);
 }
