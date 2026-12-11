@@ -778,6 +778,7 @@ let selectedOpt = null;
 let catFilter = "all";
 let stFilter = "all";
 let uploadedImageDataUri = null;
+let uploadedImageFile = null;
 
 function loadState() { try { userState = JSON.parse(localStorage.getItem("aie-v3") || "{}"); } catch { userState = {}; } }
 function saveState() { try { localStorage.setItem("aie-v3", JSON.stringify(userState)); } catch {} }
@@ -915,14 +916,22 @@ async function runGenerate() {
     input.prompt = prompt;
   } else if (activeTab === "image") {
     const prompt = document.getElementById("image-prompt").value.trim();
-    if (prompt) input.prompt = prompt;
-    if (!uploadedImageDataUri) {
+    if (!uploadedImageFile) {
       setStatus2("Upload an image first — drag a photo into the drop zone above.", "error");
       return;
     }
-    // Pass image as base64 data URI — Replicate accepts this for image inputs
-    input.image = uploadedImageDataUri;
     if (!prompt) { setStatus2("Add a motion description so the model knows how to animate the image.", "error"); return; }
+    if (prompt) input.prompt = prompt;
+    // Upload image to Replicate Files API first to get a hosted URL
+    setStatus2("Uploading your image...", "loading");
+    try {
+      const imageUrl = await uploadImageToReplicate(token);
+      input.image = imageUrl;
+    } catch(uploadErr) {
+      setStatus2("Image upload failed: " + uploadErr.message, "error");
+      genBtn.disabled = false;
+      return;
+    }
   } else if (activeTab === "code") {
     const code = document.getElementById("code-input").value.trim();
     if (code) input.prompt = "Create an animation based on this code: " + code.substring(0, 300);
@@ -976,7 +985,7 @@ async function runGenerate() {
     }
   } catch(e) {
     if (e.name === "TypeError" || (e.message && e.message.includes("fetch"))) {
-      setStatus2("Network error — generation only works when this file is opened locally or via GitHub Pages, not on the claude.ai preview.", "error");
+      setStatus2("Network error — check your internet connection. If this keeps happening, your token may have expired.", "error");
     } else {
       setStatus2("Error: " + e.message, "error");
     }
@@ -1013,6 +1022,7 @@ function resetOutput() {
 // ─── Image upload ──────────────────────────────────────────────────────────
 function loadImage(file) {
   if (!file) return;
+  uploadedImageFile = file;
   const reader = new FileReader();
   reader.onload = e => {
     uploadedImageDataUri = e.target.result;
@@ -1024,6 +1034,22 @@ function loadImage(file) {
     updateActionBar();
   };
   reader.readAsDataURL(file);
+}
+
+async function uploadImageToReplicate(token) {
+  const formData = new FormData();
+  formData.append("content", uploadedImageFile, uploadedImageFile.name);
+  const resp = await fetch("https://api.replicate.com/v1/files", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${token}` },
+    body: formData
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error("Image upload failed: " + (err.detail || resp.status));
+  }
+  const data = await resp.json();
+  return data.urls?.get || data.etag;
 }
 function dragOver(e) { e.preventDefault(); document.getElementById("upload-zone").classList.add("drag-over"); }
 function dragLeave(e) { document.getElementById("upload-zone").classList.remove("drag-over"); }
