@@ -408,9 +408,9 @@
 <div class="api-bar" id="api-bar">
   <div class="api-label">Replicate API Token — needed for in-dashboard generation</div>
   <div class="api-row">
-    <input type="password" class="api-input" id="api-token-input" placeholder="r8_xxxxxxxxxxxxxxxxxxxx">
-    <button class="btn-accent" onclick="saveToken()">Save</button>
-    <span class="api-ok" id="api-ok">Saved</span>
+    <input type="password" class="api-input" id="api-token-input" placeholder="r8_xxxxxxxxxxxxxxxxxxxx" oninput="saveToken()">
+    <span class="api-ok" id="api-ok" style="display:none">Saved</span>
+    <button class="btn-sm" onclick="testConnection()" style="font-size:0.72rem;padding:5px 11px">Test Connection</button>
   </div>
   <div class="api-note">
     Stored only in your browser.
@@ -798,7 +798,25 @@ function saveToken() {
   if (!v) return;
   localStorage.setItem("replicate-token", v);
   const ok = document.getElementById("api-ok");
-  ok.style.display = "inline"; setTimeout(() => ok.style.display = "none", 2000);
+  ok.style.display = "inline"; ok.textContent = "Saved";
+  setTimeout(() => ok.style.display = "none", 1500);
+}
+
+async function testConnection() {
+  const token = getToken();
+  const ok = document.getElementById("api-ok");
+  if (!token) { ok.textContent = "No token entered"; ok.style.color = "#fca5a5"; ok.style.display = "inline"; setTimeout(() => { ok.style.display = "none"; ok.style.color = "#22c55e"; }, 3000); return; }
+  ok.textContent = "Testing..."; ok.style.display = "inline"; ok.style.color = "#93c5fd";
+  try {
+    const r = await fetch("https://api.replicate.com/v1/account", { headers: { "Authorization": `Bearer ${token}` } });
+    const d = await r.json();
+    if (r.ok) { ok.textContent = "Connected as " + (d.username || "user"); ok.style.color = "#86efac"; }
+    else { ok.textContent = "Auth failed: " + (d.detail || r.status); ok.style.color = "#fca5a5"; }
+  } catch(e) {
+    ok.textContent = "CORS blocked — Safari blocks cross-origin API calls in some cases";
+    ok.style.color = "#fcd34d";
+  }
+  setTimeout(() => { ok.style.display = "none"; ok.style.color = "#22c55e"; }, 5000);
 }
 function getToken() { return localStorage.getItem("replicate-token") || document.getElementById("api-token-input").value.trim(); }
 
