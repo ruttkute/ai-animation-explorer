@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI Animation Explorer</title>
-  <meta name="claude:search" content="Personal dashboard for exploring, testing and creating AI animations. Track progress and generate videos using Replicate API or HuggingFace demo spaces. Covers text-to-video models, code-driven animation, and cloud APIs. Includes hardware requirements, setup commands and inline video generation.">
+  <meta name="claude:search" content="Personal dashboard for creating and tracking AI animations. Creation Studio lets you write a prompt, upload an image or paste code, choose a tool and generate animations via Replicate API or open HuggingFace demos. Explorer section tracks which tools you have tested with status, ratings and notes.">
   <style>
     :root {
-      --bg: #0f1117;
+      --bg: #0d1117;
       --bg2: #161b22;
       --bg3: #1c2230;
       --bg4: #111827;
@@ -21,858 +21,1038 @@
       --green: #22c55e;
       --yellow: #f59e0b;
       --red: #ef4444;
-      --radius: 12px;
-      --radius-sm: 8px;
+      --r: 10px;
+      --r-sm: 7px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      line-height: 1.5;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    button, input, textarea, select { font-family: inherit; }
     a { color: inherit; text-decoration: none; }
 
-    /* Header */
+    /* ─── Header ─── */
     header {
-      background: linear-gradient(135deg, #0f1117 0%, #161b22 50%, #1a1f2e 100%);
+      background: var(--bg2);
       border-bottom: 1px solid var(--border);
-      padding: 20px 32px 16px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    .header-top {
+      padding: 14px 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
+      position: sticky; top: 0; z-index: 200;
     }
-    .logo-text {
-      font-size: 1.25rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-    }
-    .logo-text span { color: var(--accent); }
-    .header-actions { display: flex; gap: 10px; align-items: center; }
-    .btn-ghost {
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--text3);
-      font-size: 0.75rem;
-      padding: 5px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-family: inherit;
-      transition: all 0.15s;
-    }
-    .btn-ghost:hover { border-color: var(--border2); color: var(--text2); }
+    .logo { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.03em; }
+    .logo span { color: var(--accent); }
+    .header-right { display: flex; gap: 8px; align-items: center; }
+    .stats-mini { display: flex; gap: 14px; font-size: 0.78rem; color: var(--text2); }
+    .stats-mini b { color: var(--text); }
+    .btn-sm { background: none; border: 1px solid var(--border); color: var(--text3); font-size: 0.72rem; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.15s; }
+    .btn-sm:hover { border-color: var(--border2); color: var(--text2); }
+    .btn-sm.active { background: rgba(99,102,241,0.15); border-color: var(--accent); color: #a5b4fc; }
 
-    .stats-row {
-      display: flex;
-      gap: 20px;
-      flex-wrap: wrap;
-      margin-top: 12px;
-      align-items: center;
-    }
-    .stat {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.82rem;
-      color: var(--text2);
-    }
-    .stat strong { color: var(--text); font-size: 1rem; }
-    .stat-dot { width: 7px; height: 7px; border-radius: 50%; }
-    .progress-wrap { background: var(--bg3); border-radius: 20px; height: 5px; overflow: hidden; width: 120px; }
-    .progress-fill { height: 100%; border-radius: 20px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.4s; }
-
-    /* API Key Panel */
-    .api-panel {
-      border-top: 1px solid var(--border);
+    /* ─── API key bar ─── */
+    .api-bar {
       background: var(--bg4);
-      padding: 0 32px;
-      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
       max-height: 0;
+      overflow: hidden;
       transition: max-height 0.3s, padding 0.3s;
     }
-    .api-panel.open { max-height: 180px; padding: 14px 32px; }
-    .api-panel-inner { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
-    .api-label { font-size: 0.78rem; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
-    .api-input-wrap { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 280px; }
-    .api-input {
-      flex: 1;
-      background: var(--bg2);
+    .api-bar.open { max-height: 120px; padding: 12px 28px; }
+    .api-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .api-label { font-size: 0.75rem; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
+    .api-input { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); padding: 6px 11px; font-size: 0.8rem; outline: none; font-family: monospace; width: 300px; transition: border-color 0.15s; }
+    .api-input:focus { border-color: var(--accent); }
+    .btn-accent { background: var(--accent); border: none; color: white; font-size: 0.75rem; font-weight: 700; padding: 6px 14px; border-radius: var(--r-sm); cursor: pointer; transition: background 0.15s; }
+    .btn-accent:hover { background: var(--accent2); }
+    .api-note { font-size: 0.72rem; color: var(--text3); margin-top: 5px; }
+    .api-note a { color: var(--accent); text-decoration: underline; }
+    .api-ok { font-size: 0.72rem; color: var(--green); margin-left: 6px; display: none; }
+
+    /* ─── Studio ─── */
+    .studio {
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #0d1117 0%, #12171f 100%);
+    }
+    .studio-head {
+      padding: 18px 28px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .studio-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); }
+    .studio-subtitle { font-size: 0.8rem; color: var(--text3); margin-top: 2px; }
+
+    /* Input type tabs */
+    .input-tabs { display: flex; gap: 2px; padding: 16px 28px 0; }
+    .itab {
+      padding: 7px 18px;
+      background: var(--bg3);
       border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      color: var(--text3);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .itab:hover { color: var(--text2); }
+    .itab.active { background: var(--bg2); border-color: var(--border2); color: var(--text); }
+
+    /* Studio body */
+    .studio-body {
+      padding: 0 28px 20px;
+      border-top: 1px solid var(--border2);
+      background: var(--bg2);
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 800px) { .studio-body { grid-template-columns: 1fr; } }
+
+    /* Left: input area */
+    .input-area { padding-top: 16px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: flex; flex-direction: column; gap: 10px; }
+
+    .studio-textarea {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
       color: var(--text);
-      padding: 7px 12px;
-      font-size: 0.82rem;
+      font-size: 0.85rem;
+      padding: 12px 14px;
+      resize: vertical;
+      min-height: 100px;
       outline: none;
-      font-family: monospace;
+      line-height: 1.6;
       transition: border-color 0.15s;
     }
-    .api-input:focus { border-color: var(--accent); }
-    .btn-primary {
-      background: var(--accent);
-      border: none;
-      color: white;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 7px 16px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      font-family: inherit;
-      transition: background 0.15s;
-      white-space: nowrap;
-    }
-    .btn-primary:hover { background: var(--accent2); }
-    .api-note {
-      font-size: 0.74rem;
-      color: var(--text3);
-      margin-top: 6px;
-    }
-    .api-note a { color: var(--accent); text-decoration: underline; }
-    .api-status { font-size: 0.74rem; color: var(--green); }
+    .studio-textarea:focus { border-color: var(--accent); }
+    .studio-textarea::placeholder { color: var(--text3); }
 
-    /* Controls */
-    .controls {
-      padding: 14px 32px;
+    /* Upload zone */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--r);
+      background: var(--bg3);
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .upload-zone:hover, .upload-zone.drag-over { border-color: var(--accent); background: rgba(99,102,241,0.05); }
+    .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .upload-placeholder { text-align: center; color: var(--text3); font-size: 0.82rem; pointer-events: none; padding: 20px; }
+    .upload-placeholder strong { display: block; font-size: 0.88rem; color: var(--text2); margin-bottom: 4px; }
+    .upload-preview { width: 100%; max-height: 240px; object-fit: contain; display: none; border-radius: var(--r); }
+
+    /* Code area */
+    .code-textarea {
+      width: 100%;
+      background: var(--bg4);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      color: #93c5fd;
+      font-size: 0.78rem;
+      padding: 12px 14px;
+      resize: vertical;
+      min-height: 120px;
+      outline: none;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      line-height: 1.6;
+      transition: border-color 0.15s;
+    }
+    .code-textarea:focus { border-color: var(--accent); }
+    .code-textarea::placeholder { color: var(--text3); font-family: inherit; }
+
+    /* Right: tool selector */
+    .tool-selector { padding-top: 16px; }
+    .tool-select-title { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 8px; }
+    .tool-list { display: flex; flex-direction: column; gap: 5px; max-height: 320px; overflow-y: auto; }
+    .tool-opt {
+      padding: 9px 12px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .tool-opt:hover { border-color: var(--border2); background: var(--bg4); }
+    .tool-opt.selected { border-color: var(--accent); background: rgba(99,102,241,0.1); }
+    .tool-opt-icon {
+      width: 32px; height: 32px;
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 800;
+      color: rgba(255,255,255,0.9);
+      flex-shrink: 0;
+      font-family: monospace;
+    }
+    .tool-opt-info { flex: 1; min-width: 0; }
+    .tool-opt-name { font-size: 0.8rem; font-weight: 600; }
+    .tool-opt-note { font-size: 0.7rem; color: var(--text3); margin-top: 1px; }
+    .tool-opt-badge {
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .badge-free { background: rgba(34,197,94,0.15); color: #86efac; }
+    .badge-api { background: rgba(99,102,241,0.15); color: #a5b4fc; }
+    .badge-local { background: rgba(100,116,139,0.15); color: #94a3b8; }
+    .badge-web { background: rgba(245,158,11,0.15); color: #fcd34d; }
+
+    /* Action bar */
+    .action-bar {
       display: flex;
       gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 14px 28px 20px;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+    }
+    .btn-generate {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      color: white;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 10px 24px;
+      border-radius: var(--r-sm);
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-generate:hover { opacity: 0.9; }
+    .btn-generate:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-open {
+      background: none;
+      border: 1px solid var(--border2);
+      color: var(--text2);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 9px 18px;
+      border-radius: var(--r-sm);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: none;
+    }
+    .btn-open:hover { border-color: var(--accent); color: #a5b4fc; }
+    .action-status { font-size: 0.8rem; color: var(--text3); }
+    .action-status.loading { color: #93c5fd; }
+    .action-status.error { color: #fca5a5; }
+    .action-status.success { color: #86efac; }
+
+    /* Output */
+    .studio-output {
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      padding: 16px 28px;
+      display: none;
+    }
+    .output-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 10px; }
+    .output-video { width: 100%; max-width: 640px; border-radius: var(--r); background: #000; display: block; }
+    .output-hint {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px 16px;
+      font-size: 0.8rem;
+      color: var(--text2);
+      max-width: 640px;
+      display: none;
+    }
+    .output-hint code { font-family: monospace; color: #93c5fd; }
+    .output-code-block {
+      background: var(--bg4);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 10px 14px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #93c5fd;
+      margin-top: 8px;
+      overflow-x: auto;
+    }
+
+    /* ─── Explorer ─── */
+    .explorer-head {
+      padding: 18px 28px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .explorer-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); }
+    .explorer-controls {
+      padding: 10px 28px;
+      display: flex;
+      gap: 8px;
       flex-wrap: wrap;
       align-items: center;
       border-bottom: 1px solid var(--border);
-      background: var(--bg2);
     }
-    .filter-group { display: flex; gap: 6px; align-items: center; }
-    .filter-label { font-size: 0.7rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
-    .chip {
-      padding: 4px 11px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text2);
-      font-size: 0.78rem;
-      cursor: pointer;
-      transition: all 0.15s;
-      white-space: nowrap;
-      font-family: inherit;
-    }
+    .filter-group { display: flex; gap: 5px; align-items: center; }
+    .filter-label { font-size: 0.68rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
+    .chip { padding: 3px 10px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--text2); font-size: 0.75rem; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
     .chip:hover { border-color: var(--accent); color: var(--accent); }
     .chip.active { background: var(--accent); border-color: var(--accent); color: white; }
-    .search-wrap { margin-left: auto; position: relative; }
-    .search-wrap input {
-      background: var(--bg3);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      color: var(--text);
-      padding: 6px 12px;
-      font-size: 0.8rem;
-      width: 180px;
-      outline: none;
-      font-family: inherit;
-      transition: border-color 0.15s;
-    }
+    .search-wrap { margin-left: auto; }
+    .search-wrap input { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); padding: 5px 11px; font-size: 0.78rem; width: 160px; outline: none; transition: border-color 0.15s; }
     .search-wrap input:focus { border-color: var(--accent); }
 
-    /* Grid */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-      gap: 20px;
-      padding: 24px 32px;
-      max-width: 1600px;
-      margin: 0 auto;
-    }
-
-    /* Card */
-    .card {
-      background: var(--bg2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .card:hover { border-color: var(--border2); box-shadow: 0 4px 24px rgba(0,0,0,0.3); }
+    /* ─── Tool cards grid ─── */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; padding: 18px 28px 32px; }
+    .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 12px; transition: border-color 0.2s, box-shadow 0.2s; }
+    .card:hover { border-color: var(--border2); box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
     .card.status-favorite { border-color: rgba(245,158,11,0.4); }
     .card.status-tested { border-color: rgba(34,197,94,0.3); }
     .card.status-testing { border-color: rgba(99,102,241,0.3); }
     .card.hidden { display: none; }
 
-    /* Tool icon — colored square with abbreviation */
-    .tool-icon {
-      width: 44px; height: 44px;
-      border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      color: rgba(255,255,255,0.95);
-      flex-shrink: 0;
-      font-family: 'SF Mono', 'Fira Code', monospace;
-    }
-    .card-header { display: flex; align-items: flex-start; gap: 12px; }
-    .card-title-area { flex: 1; min-width: 0; }
-    .card-title { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .card-subtitle { font-size: 0.74rem; color: var(--text3); margin-top: 2px; }
+    .card-icon { width: 40px; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.95); flex-shrink: 0; font-family: monospace; }
+    .card-header { display: flex; align-items: flex-start; gap: 10px; }
+    .card-title-area { flex: 1; }
+    .card-title { font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .card-sub { font-size: 0.72rem; color: var(--text3); margin-top: 1px; }
 
-    /* Badges */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 7px;
-      border-radius: 20px;
-      font-size: 0.67rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .badge-cat { background: rgba(99,102,241,0.15); color: #a5b4fc; }
-    .badge-cat.code { background: rgba(6,182,212,0.15); color: #67e8f9; }
-    .badge-cat.agentic { background: rgba(236,72,153,0.15); color: #f9a8d4; }
-    .badge-cat.cloud { background: rgba(245,158,11,0.15); color: #fcd34d; }
-    .badge-lic { background: rgba(34,197,94,0.1); color: #86efac; }
-    .badge-cost.free { background: rgba(34,197,94,0.1); color: #86efac; }
-    .badge-cost.low { background: rgba(245,158,11,0.1); color: #fde68a; }
+    .badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 20px; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .bc { background: rgba(99,102,241,0.15); color: #a5b4fc; }
+    .bc.code { background: rgba(6,182,212,0.15); color: #67e8f9; }
+    .bc.agentic { background: rgba(236,72,153,0.15); color: #f9a8d4; }
+    .bc.cloud { background: rgba(245,158,11,0.15); color: #fcd34d; }
+    .bl { background: rgba(34,197,94,0.1); color: #86efac; }
+    .bp.free { background: rgba(34,197,94,0.1); color: #86efac; }
+    .bp.low { background: rgba(245,158,11,0.1); color: #fde68a; }
 
-    .meta-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .card-desc { font-size: 0.83rem; color: var(--text2); line-height: 1.6; }
+    .meta-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .card-desc { font-size: 0.8rem; color: var(--text2); line-height: 1.6; }
+    .hw-bar { background: var(--bg3); border-radius: var(--r-sm); padding: 7px 11px; font-size: 0.74rem; display: flex; gap: 12px; flex-wrap: wrap; border: 1px solid var(--border); }
+    .hw-item { display: flex; align-items: center; gap: 4px; color: var(--text2); }
+    .hw-item span:first-child { color: var(--text3); font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.05em; }
 
-    /* Hardware bar */
-    .hw-bar {
-      background: var(--bg3);
-      border-radius: var(--radius-sm);
-      padding: 8px 12px;
-      font-size: 0.77rem;
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      border: 1px solid var(--border);
-    }
-    .hw-item { display: flex; align-items: center; gap: 5px; color: var(--text2); }
-    .hw-item span:first-child { color: var(--text3); font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .sec-label { font-size: 0.67rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 6px; }
 
-    /* Section divider */
-    .section-label {
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-weight: 700;
-      color: var(--text3);
-      margin-bottom: 8px;
-    }
+    .links-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .link-btn { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: var(--r-sm); font-size: 0.72rem; font-weight: 500; border: 1px solid var(--border); color: var(--text2); background: var(--bg3); transition: all 0.15s; }
+    .link-btn:hover { border-color: var(--accent); color: #a5b4fc; }
 
-    /* Create animation section */
-    .create-section {
-      background: rgba(99,102,241,0.04);
-      border: 1px solid rgba(99,102,241,0.15);
-      border-radius: var(--radius-sm);
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .demo-links { display: flex; gap: 6px; flex-wrap: wrap; }
-    .demo-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 11px;
-      border-radius: var(--radius-sm);
-      font-size: 0.75rem;
-      font-weight: 500;
-      border: 1px solid;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.15s;
-      font-family: inherit;
-    }
-    .demo-btn-hf {
-      background: rgba(255,165,0,0.08);
-      border-color: rgba(255,165,0,0.3);
-      color: #fbbf24;
-    }
-    .demo-btn-hf:hover { background: rgba(255,165,0,0.15); }
-    .demo-btn-web {
-      background: rgba(99,102,241,0.08);
-      border-color: rgba(99,102,241,0.3);
-      color: #a5b4fc;
-    }
-    .demo-btn-web:hover { background: rgba(99,102,241,0.15); }
-
-    /* Replicate generate panel */
-    .gen-toggle {
-      background: rgba(34,197,94,0.07);
-      border: 1px solid rgba(34,197,94,0.25);
-      border-radius: var(--radius-sm);
-      color: #86efac;
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 6px 12px;
-      cursor: pointer;
-      text-align: left;
-      font-family: inherit;
-      width: 100%;
-      transition: all 0.15s;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .gen-toggle:hover { background: rgba(34,197,94,0.12); }
-    .gen-toggle .toggle-arrow { font-size: 0.65rem; color: var(--text3); }
-    .gen-body {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 2px;
-    }
-    .gen-body.open { display: flex; }
-    .gen-model-row { display: flex; gap: 6px; align-items: center; }
-    .gen-model-label { font-size: 0.72rem; color: var(--text3); white-space: nowrap; }
-    .gen-model-input {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text2);
-      font-size: 0.72rem;
-      padding: 5px 8px;
-      outline: none;
-      font-family: monospace;
-    }
-    .gen-model-input:focus { border-color: var(--accent); }
-    .gen-prompt {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text);
-      font-size: 0.8rem;
-      padding: 8px 10px;
-      resize: vertical;
-      min-height: 64px;
-      outline: none;
-      font-family: inherit;
-      line-height: 1.4;
-      transition: border-color 0.15s;
-    }
-    .gen-prompt:focus { border-color: var(--accent); }
-    .gen-prompt::placeholder { color: var(--text3); }
-    .gen-actions { display: flex; gap: 8px; align-items: center; }
-    .btn-generate {
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      border: none;
-      color: white;
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 7px 18px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      font-family: inherit;
-      transition: opacity 0.15s;
-      white-space: nowrap;
-    }
-    .btn-generate:hover { opacity: 0.9; }
-    .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; }
-    .gen-status { font-size: 0.74rem; color: var(--text3); }
-    .gen-status.loading { color: #93c5fd; }
-    .gen-status.error { color: #fca5a5; }
-    .gen-status.success { color: #86efac; }
-    .gen-output video {
-      width: 100%;
-      border-radius: 8px;
-      margin-top: 4px;
-      background: var(--bg);
-      display: none;
-    }
-    .gen-csp-note { font-size: 0.7rem; color: var(--text3); font-style: italic; }
-
-    /* Links row */
-    .links-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    .link-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 10px;
-      border-radius: var(--radius-sm);
-      font-size: 0.74rem;
-      font-weight: 500;
-      text-decoration: none;
-      border: 1px solid var(--border);
-      color: var(--text2);
-      transition: all 0.15s;
-      background: var(--bg3);
-    }
-    .link-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(99,102,241,0.08); }
-
-    /* Setup panel */
-    .setup-toggle {
-      background: var(--bg3);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      color: var(--text2);
-      font-size: 0.74rem;
-      padding: 5px 10px;
-      cursor: pointer;
-      text-align: left;
-      font-family: inherit;
-      transition: all 0.15s;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .setup-toggle:hover { border-color: var(--border2); }
-    .setup-panel { display: none; flex-direction: column; gap: 6px; margin-top: 4px; }
-    .setup-panel.open { display: flex; }
-    .setup-step-label { font-size: 0.69rem; color: var(--text3); margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
-    .code-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 10px;
-    }
-    .code-row code {
-      font-family: 'SF Mono', 'Fira Code', monospace;
-      font-size: 0.72rem;
-      color: #93c5fd;
-      flex: 1;
-      word-break: break-all;
-    }
-    .copy-btn {
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--text3);
-      cursor: pointer;
-      font-size: 0.7rem;
-      padding: 2px 7px;
-      border-radius: 4px;
-      transition: all 0.15s;
-      white-space: nowrap;
-      font-family: inherit;
-      flex-shrink: 0;
-    }
+    .toggle-btn { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text2); font-size: 0.72rem; padding: 4px 10px; cursor: pointer; transition: all 0.15s; }
+    .toggle-btn:hover { border-color: var(--border2); }
+    .expand-panel { display: none; flex-direction: column; gap: 5px; margin-top: 5px; }
+    .expand-panel.open { display: flex; }
+    .step-label { font-size: 0.67rem; color: var(--text3); margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .code-row { display: flex; align-items: center; gap: 5px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; }
+    .code-row code { font-family: monospace; font-size: 0.7rem; color: #93c5fd; flex: 1; word-break: break-all; }
+    .copy-btn { background: none; border: 1px solid var(--border); color: var(--text3); cursor: pointer; font-size: 0.68rem; padding: 2px 7px; border-radius: 4px; transition: all 0.15s; white-space: nowrap; flex-shrink: 0; }
     .copy-btn:hover { border-color: var(--border2); color: var(--text2); }
 
-    /* Status + rating */
-    .status-row { display: flex; gap: 5px; flex-wrap: wrap; }
-    .status-btn {
-      padding: 4px 10px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text3);
-      font-size: 0.74rem;
-      cursor: pointer;
-      transition: all 0.15s;
-      font-family: inherit;
-    }
+    .status-row { display: flex; gap: 4px; flex-wrap: wrap; }
+    .status-btn { padding: 3px 9px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--text3); font-size: 0.72rem; cursor: pointer; transition: all 0.15s; }
     .status-btn:hover { border-color: var(--border2); color: var(--text2); }
     .status-btn.active-untried { background: rgba(100,116,139,0.2); border-color: #64748b; color: #94a3b8; }
     .status-btn.active-testing { background: rgba(99,102,241,0.2); border-color: var(--accent); color: #a5b4fc; }
     .status-btn.active-tested { background: rgba(34,197,94,0.15); border-color: var(--green); color: #86efac; }
     .status-btn.active-favorite { background: rgba(245,158,11,0.2); border-color: var(--yellow); color: #fcd34d; }
 
-    .stars-row { display: flex; align-items: center; gap: 8px; }
+    .stars-row { display: flex; align-items: center; gap: 7px; }
     .stars { display: flex; gap: 1px; }
-    .star { font-size: 1.1rem; cursor: pointer; transition: transform 0.1s; color: var(--border2); user-select: none; }
+    .star { font-size: 1rem; cursor: pointer; transition: transform 0.1s; color: var(--border2); user-select: none; }
     .star:hover { transform: scale(1.2); }
     .star.filled { color: var(--yellow); }
 
-    /* Notes */
-    .notes-toggle {
-      background: none;
-      border: 1px dashed var(--border);
-      border-radius: var(--radius-sm);
-      color: var(--text3);
-      font-size: 0.76rem;
-      padding: 6px 12px;
-      width: 100%;
-      cursor: pointer;
-      text-align: left;
-      font-family: inherit;
-      transition: all 0.15s;
-    }
-    .notes-toggle:hover { border-color: var(--border2); color: var(--text2); }
-    .notes-input {
-      width: 100%;
-      background: var(--bg3);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      color: var(--text);
-      font-size: 0.8rem;
-      padding: 9px 12px;
-      resize: vertical;
-      min-height: 76px;
-      outline: none;
-      font-family: inherit;
-      line-height: 1.5;
-      transition: border-color 0.15s;
-    }
-    .notes-input:focus { border-color: var(--accent); }
-    .notes-input::placeholder { color: var(--text3); }
     .notes-wrap { position: relative; }
-    .notes-saved { font-size: 0.69rem; color: var(--green); position: absolute; bottom: 6px; right: 10px; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+    .notes-toggle { background: none; border: 1px dashed var(--border); border-radius: var(--r-sm); color: var(--text3); font-size: 0.74rem; padding: 5px 11px; width: 100%; cursor: pointer; text-align: left; transition: all 0.15s; }
+    .notes-toggle:hover { border-color: var(--border2); color: var(--text2); }
+    .notes-ta { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); font-size: 0.78rem; padding: 8px 11px; resize: vertical; min-height: 70px; outline: none; line-height: 1.5; transition: border-color 0.15s; }
+    .notes-ta:focus { border-color: var(--accent); }
+    .notes-ta::placeholder { color: var(--text3); }
+    .notes-saved { font-size: 0.68rem; color: var(--green); position: absolute; bottom: 6px; right: 8px; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
 
-    /* Empty state */
-    .empty-state { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--text3); font-size: 0.9rem; }
-
-    @media (max-width: 600px) {
-      header { padding: 14px 16px; }
-      .controls { padding: 12px 16px; }
-      .grid { padding: 14px 16px; gap: 14px; grid-template-columns: 1fr; }
-      .api-panel.open { padding: 12px 16px; }
-    }
+    .empty-state { grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text3); font-size: 0.85rem; }
   </style>
 </head>
 <body>
 
+<!-- ─── Header ─── -->
 <header>
-  <div class="header-top">
-    <div class="logo-text">AI Animation <span>Explorer</span></div>
-    <div class="header-actions">
-      <span style="font-size:0.72rem;color:var(--text3)">Data saved locally</span>
-      <button class="btn-ghost" onclick="toggleApiPanel()">Replicate API Key</button>
-      <button class="btn-ghost" onclick="clearAllData()">Reset All</button>
-    </div>
+  <div>
+    <div class="logo">AI Animation <span>Explorer</span></div>
   </div>
-  <div class="stats-row">
-    <div class="stat"><div class="stat-dot" style="background:var(--text3)"></div> <strong id="stat-total">0</strong> tools</div>
-    <div class="stat"><div class="stat-dot" style="background:var(--accent)"></div> <strong id="stat-testing">0</strong> testing</div>
-    <div class="stat"><div class="stat-dot" style="background:var(--green)"></div> <strong id="stat-tested">0</strong> tested</div>
-    <div class="stat"><div class="stat-dot" style="background:var(--yellow)"></div> <strong id="stat-fav">0</strong> favorites</div>
-    <div class="stat" style="gap:8px;">
-      <span style="font-size:0.76rem;color:var(--text3)">Progress</span>
-      <div class="progress-wrap"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
-      <span id="stat-pct" style="font-size:0.76rem;color:var(--text2)">0%</span>
+  <div class="header-right">
+    <div class="stats-mini">
+      <span><b id="st-tested">0</b> tested</span>
+      <span><b id="st-fav">0</b> favorites</span>
     </div>
+    <button class="btn-sm" id="api-toggle-btn" onclick="toggleApiBar()">API Key</button>
+    <button class="btn-sm" onclick="clearAll()">Reset</button>
   </div>
 </header>
 
-<div class="api-panel" id="api-panel">
-  <div class="api-panel-inner">
-    <div style="flex:1;min-width:280px;">
-      <div class="api-label">Replicate API Token — required for in-dashboard animation generation</div>
-      <div class="api-input-wrap">
-        <input type="password" class="api-input" id="replicate-token-input" placeholder="r8_xxxxxxxxxxxxxxxxxxxx">
-        <button class="btn-primary" onclick="saveReplicateToken()">Save</button>
-        <span class="api-status" id="api-saved" style="display:none">Saved</span>
+<!-- ─── API Key Bar ─── -->
+<div class="api-bar" id="api-bar">
+  <div class="api-label">Replicate API Token — needed for in-dashboard generation</div>
+  <div class="api-row">
+    <input type="password" class="api-input" id="api-token-input" placeholder="r8_xxxxxxxxxxxxxxxxxxxx">
+    <button class="btn-accent" onclick="saveToken()">Save</button>
+    <span class="api-ok" id="api-ok">Saved</span>
+  </div>
+  <div class="api-note">
+    Stored only in your browser.
+    <a href="https://replicate.com/account/api-tokens" target="_blank" rel="noopener">Get a free token at replicate.com</a>
+    — includes free trial credits. Generation works when this file is open locally or on GitHub Pages.
+  </div>
+</div>
+
+<!-- ─── Creation Studio ─── -->
+<section class="studio">
+  <div class="studio-head">
+    <div>
+      <div class="studio-title">Creation Studio</div>
+      <div class="studio-subtitle">Describe, upload or paste — then choose your tool and generate</div>
+    </div>
+  </div>
+
+  <!-- Input type tabs -->
+  <div class="input-tabs">
+    <button class="itab active" onclick="switchTab('text', this)">Text Prompt</button>
+    <button class="itab" onclick="switchTab('image', this)">Upload Image</button>
+    <button class="itab" onclick="switchTab('code', this)">Paste Code</button>
+  </div>
+
+  <!-- Studio body -->
+  <div class="studio-body">
+
+    <!-- Left: input area -->
+    <div class="input-area">
+
+      <!-- Text tab -->
+      <div class="tab-pane active" id="pane-text">
+        <textarea class="studio-textarea" id="text-prompt" rows="5"
+          placeholder="Describe your animation in detail...&#10;&#10;Examples:&#10;- A cinematic drone shot over snowy mountains at sunrise&#10;- A cartoon cat jumping over a fence in a garden&#10;- A neon city street in heavy rain, slow motion&#10;- A math animation showing how pi relates to a circle"></textarea>
+        <div style="font-size:0.72rem;color:var(--text3);margin-top:4px">Be specific: include style, lighting, motion speed, mood and camera angle for best results.</div>
       </div>
-      <div class="api-note">
-        Stored only in your browser. Never sent anywhere except Replicate.
-        <a href="https://replicate.com/account/api-tokens" target="_blank" rel="noopener">Get a free token at replicate.com</a>
-        — free tier includes trial credits.
+
+      <!-- Image tab -->
+      <div class="tab-pane" id="pane-image">
+        <div class="upload-zone" id="upload-zone"
+          ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropImage(event)">
+          <input type="file" id="file-input" accept="image/*" onchange="loadImage(this.files[0])">
+          <div class="upload-placeholder" id="upload-ph">
+            <strong>Click to choose an image — or drag and drop</strong>
+            PNG, JPG, WebP, GIF supported
+          </div>
+          <img class="upload-preview" id="img-preview" alt="Preview">
+        </div>
+        <textarea class="studio-textarea" id="image-prompt" rows="2" style="margin-top:8px"
+          placeholder="Optional: describe the motion (e.g. 'camera slowly zooms in', 'subject walks forward', 'leaves blowing in wind')"></textarea>
+        <div style="font-size:0.72rem;color:var(--text3);margin-top:4px">Image-to-video animates your photo. For best results use HuggingFace demos — they accept direct image upload. Replicate requires a public image URL.</div>
       </div>
-      <div class="api-note" style="margin-top:4px;color:#fbbf24">
-        Note: Generation only works when opening this file locally or via GitHub Pages, not on the claude.ai preview link (browser security).
+
+      <!-- Code tab -->
+      <div class="tab-pane" id="pane-code">
+        <textarea class="code-textarea" id="code-input" rows="8"
+          placeholder="# Paste your code here — or describe what you want and we'll point you to the right tool&#10;&#10;# Manim example:&#10;from manim import *&#10;class MyScene(Scene):&#10;    def construct(self):&#10;        circle = Circle()&#10;        self.play(Create(circle))&#10;&#10;# Remotion: paste a React component&#10;# MoviePy: paste a Python clip script"></textarea>
+        <div style="font-size:0.72rem;color:var(--text3);margin-top:4px">Paste Manim Python, Remotion React/JSX, or MoviePy Python. Each tool shows you exactly how to run it.</div>
+      </div>
+
+    </div>
+
+    <!-- Right: tool selector -->
+    <div class="tool-selector">
+      <div class="tool-select-title">Choose your tool</div>
+      <div class="tool-list" id="tool-list">
+        <!-- Rendered by JS -->
       </div>
     </div>
   </div>
+
+  <!-- Action bar -->
+  <div class="action-bar">
+    <button class="btn-generate" id="btn-generate" onclick="runGenerate()" disabled>Generate Animation</button>
+    <button class="btn-open" id="btn-open" onclick="openTool()">Open in Browser</button>
+    <button class="btn-sm" id="btn-copy-setup" onclick="copySetup()" style="display:none">Copy Run Command</button>
+    <span class="action-status" id="action-status">Select a tool above to start</span>
+  </div>
+
+  <!-- Output -->
+  <div class="studio-output" id="studio-output">
+    <div class="output-label">Output</div>
+    <video class="output-video" id="output-video" controls style="display:none"></video>
+    <div class="output-hint" id="output-hint"></div>
+  </div>
+</section>
+
+<!-- ─── Tool Explorer ─── -->
+<div class="explorer-head">
+  <div class="explorer-title">Tool Explorer — track your testing progress</div>
+  <div class="stats-mini">
+    <span><b id="st-total">0</b> tools</span>
+    <span><b id="st-testing">0</b> testing</span>
+    <span><b id="st-tested2">0</b> tested</span>
+    <span><b id="st-fav2">0</b> favorites</span>
+  </div>
 </div>
 
-<div class="controls">
+<div class="explorer-controls">
   <div class="filter-group">
     <span class="filter-label">Category</span>
-    <button class="chip active" data-filter-cat="all" onclick="setCatFilter(this,'all')">All</button>
-    <button class="chip" data-filter-cat="text-to-video" onclick="setCatFilter(this,'text-to-video')">Text-to-Video</button>
-    <button class="chip" data-filter-cat="code-driven" onclick="setCatFilter(this,'code-driven')">Code-Driven</button>
-    <button class="chip" data-filter-cat="agentic" onclick="setCatFilter(this,'agentic')">Agentic</button>
-    <button class="chip" data-filter-cat="cloud-api" onclick="setCatFilter(this,'cloud-api')">Cloud API</button>
+    <button class="chip active" data-cat="all" onclick="setCat(this,'all')">All</button>
+    <button class="chip" data-cat="text-to-video" onclick="setCat(this,'text-to-video')">Text-to-Video</button>
+    <button class="chip" data-cat="code-driven" onclick="setCat(this,'code-driven')">Code-Driven</button>
+    <button class="chip" data-cat="agentic" onclick="setCat(this,'agentic')">Agentic</button>
+    <button class="chip" data-cat="cloud-api" onclick="setCat(this,'cloud-api')">Cloud API</button>
   </div>
-  <div class="filter-group" style="margin-left:16px;">
+  <div class="filter-group" style="margin-left:12px">
     <span class="filter-label">Status</span>
-    <button class="chip active" data-filter-status="all" onclick="setStatusFilter(this,'all')">All</button>
-    <button class="chip" data-filter-status="untried" onclick="setStatusFilter(this,'untried')">Untried</button>
-    <button class="chip" data-filter-status="testing" onclick="setStatusFilter(this,'testing')">Testing</button>
-    <button class="chip" data-filter-status="tested" onclick="setStatusFilter(this,'tested')">Tested</button>
-    <button class="chip" data-filter-status="favorite" onclick="setStatusFilter(this,'favorite')">Favorite</button>
+    <button class="chip active" data-st="all" onclick="setSt(this,'all')">All</button>
+    <button class="chip" data-st="untried" onclick="setSt(this,'untried')">Untried</button>
+    <button class="chip" data-st="testing" onclick="setSt(this,'testing')">Testing</button>
+    <button class="chip" data-st="tested" onclick="setSt(this,'tested')">Tested</button>
+    <button class="chip" data-st="favorite" onclick="setSt(this,'favorite')">Favorite</button>
   </div>
   <div class="search-wrap">
-    <input type="text" id="search-input" placeholder="Search..." oninput="applyFilters()">
+    <input type="text" id="search" placeholder="Search..." oninput="filterCards()">
   </div>
 </div>
 
-<div class="grid" id="card-grid"></div>
+<div class="grid" id="grid"></div>
 
 <script>
+// ─── Tool definitions ───────────────────────────────────────────────────────
+
 const TOOLS = [
-  {
-    id: "wan21", abbrev: "W2", name: "Wan2.1", org: "Alibaba",
-    iconBg: "linear-gradient(135deg,#1a56db,#3730a3)",
-    category: "text-to-video", catLabel: "Text-to-Video",
-    license: "Apache 2.0", cost: "Free", costType: "free",
-    desc: "State-of-the-art open-source text/image-to-video model by Alibaba. Best open model for quality in 2026. Supports 480p and 720p output.",
-    hw: { gpu: "16-24 GB VRAM", ram: "12+ GB", os: "Linux / Win" },
-    hfSpace: "https://huggingface.co/spaces/Wan-AI/Wan2.1-T2V-14B",
-    replicateModel: "wan-ai/wan2.1-t2v-480p",
-    replicateInput: { num_frames: 16, num_inference_steps: 20 },
-    links: { github: "https://github.com/Wan-Video/Wan2.1", docs: "https://github.com/Wan-Video/Wan2.1#readme" },
-    setup: [
-      { label: "Clone repo", cmd: "git clone https://github.com/Wan-Video/Wan2.1" },
-      { label: "Install dependencies", cmd: "pip install -r requirements.txt" },
-      { label: "Run text-to-video", cmd: "python generate.py --task t2v --size 480*832 --prompt 'Your prompt here'" }
+  { id:"wan21", abbrev:"W2", name:"Wan2.1", org:"Alibaba",
+    iconBg:"linear-gradient(135deg,#1a56db,#3730a3)",
+    category:"text-to-video", catLabel:"Text-to-Video",
+    license:"Apache 2.0", cost:"Free", costType:"free",
+    desc:"State-of-the-art open-source text/image-to-video by Alibaba. Best open model for quality in 2026. Supports 480p and 720p.",
+    hw:{ gpu:"16-24 GB VRAM", ram:"12+ GB", os:"Linux / Win" },
+    hfSpace:"https://huggingface.co/spaces/Wan-AI/Wan2.1-T2V-14B",
+    hfI2V:"https://huggingface.co/spaces/Wan-AI/Wan2.1-I2V-14B",
+    replicateModel:"wan-ai/wan2.1-t2v-480p",
+    replicateI2V:"wan-ai/wan2.1-i2v-480p",
+    replicateInput:{ num_frames:16, num_inference_steps:20 },
+    links:{ github:"https://github.com/Wan-Video/Wan2.1", docs:"https://github.com/Wan-Video/Wan2.1#readme" },
+    setup:[
+      { label:"Clone", cmd:"git clone https://github.com/Wan-Video/Wan2.1" },
+      { label:"Install", cmd:"pip install -r requirements.txt" },
+      { label:"Run", cmd:"python generate.py --task t2v --size 480*832 --prompt 'Your prompt here'" }
     ]
   },
-  {
-    id: "ltxvideo", abbrev: "LX", name: "LTX-Video", org: "Lightricks",
-    iconBg: "linear-gradient(135deg,#0ea5e9,#2563eb)",
-    category: "text-to-video", catLabel: "Text-to-Video",
-    license: "Apache 2.0", cost: "Free", costType: "free",
-    desc: "Fast, high-quality video generation that runs on consumer GPUs. LTX-2 fully open-sourced Jan 2026. Best speed/quality ratio for lower VRAM systems.",
-    hw: { gpu: "8+ GB VRAM", ram: "8 GB", os: "Linux / Win / Mac" },
-    hfSpace: "https://huggingface.co/spaces/Lightricks/LTX-Video",
-    replicateModel: "lightricks/ltx-video",
-    replicateInput: {},
-    links: { github: "https://github.com/Lightricks/LTX-Video", docs: "https://github.com/Lightricks/LTX-Video#readme" },
-    setup: [
-      { label: "Install via pip", cmd: "pip install ltx-video" },
-      { label: "Or use LTX Desktop app", cmd: "# Download from: https://github.com/Lightricks/LTX-Desktop" }
+  { id:"ltxvideo", abbrev:"LX", name:"LTX-Video", org:"Lightricks",
+    iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)",
+    category:"text-to-video", catLabel:"Text-to-Video",
+    license:"Apache 2.0", cost:"Free", costType:"free",
+    desc:"Fast, high-quality video on consumer GPUs. LTX-2 fully open-sourced Jan 2026. Best speed/quality ratio for lower VRAM.",
+    hw:{ gpu:"8+ GB VRAM", ram:"8 GB", os:"Linux / Win / Mac" },
+    hfSpace:"https://huggingface.co/spaces/Lightricks/LTX-Video",
+    replicateModel:"lightricks/ltx-video",
+    replicateInput:{},
+    links:{ github:"https://github.com/Lightricks/LTX-Video", docs:"https://github.com/Lightricks/LTX-Video#readme" },
+    setup:[
+      { label:"Install", cmd:"pip install ltx-video" },
+      { label:"Or use LTX Desktop", cmd:"# Download from: https://github.com/Lightricks/LTX-Desktop" }
     ]
   },
-  {
-    id: "cogvideox", abbrev: "CV", name: "CogVideoX", org: "THUDM",
-    iconBg: "linear-gradient(135deg,#7c3aed,#a855f7)",
-    category: "text-to-video", catLabel: "Text-to-Video",
-    license: "Apache 2.0", cost: "Free", costType: "free",
-    desc: "Diffusion-transformer video model family from Tsinghua University. Supports text-to-video, image-to-video, and video-to-video. CogVideoX-5B is the main model.",
-    hw: { gpu: "16+ GB VRAM", ram: "16 GB", os: "Linux" },
-    hfSpace: "https://huggingface.co/spaces/THUDM/CogVideoX-5B",
-    replicateModel: "chenxwh/cogvideox-5b",
-    replicateInput: { num_frames: 49 },
-    links: { github: "https://github.com/THUDM/CogVideo", docs: "https://huggingface.co/THUDM/CogVideoX-5b" },
-    setup: [
-      { label: "Install diffusers stack", cmd: "pip install diffusers torch transformers accelerate" },
-      { label: "Run pipeline", cmd: "python -c \"from diffusers import CogVideoXPipeline; import torch; p = CogVideoXPipeline.from_pretrained('THUDM/CogVideoX-5b', torch_dtype=torch.bfloat16).to('cuda'); p(prompt='A cat on a beach').frames[0]\"" }
+  { id:"cogvideox", abbrev:"CV", name:"CogVideoX", org:"THUDM",
+    iconBg:"linear-gradient(135deg,#7c3aed,#a855f7)",
+    category:"text-to-video", catLabel:"Text-to-Video",
+    license:"Apache 2.0", cost:"Free", costType:"free",
+    desc:"Diffusion-transformer video family from Tsinghua. Text-to-video, image-to-video and video-to-video. CogVideoX-5B is the main model.",
+    hw:{ gpu:"16+ GB VRAM", ram:"16 GB", os:"Linux" },
+    hfSpace:"https://huggingface.co/spaces/THUDM/CogVideoX-5B",
+    replicateModel:"chenxwh/cogvideox-5b",
+    replicateInput:{ num_frames:49 },
+    links:{ github:"https://github.com/THUDM/CogVideo", docs:"https://huggingface.co/THUDM/CogVideoX-5b" },
+    setup:[
+      { label:"Install", cmd:"pip install diffusers torch transformers accelerate" },
+      { label:"Run", cmd:"python -c \"from diffusers import CogVideoXPipeline; import torch; p=CogVideoXPipeline.from_pretrained('THUDM/CogVideoX-5b',torch_dtype=torch.bfloat16).to('cuda'); p(prompt='A cat on a beach').frames\"" }
     ]
   },
-  {
-    id: "hunyuanvideo", abbrev: "HV", name: "HunyuanVideo", org: "Tencent",
-    iconBg: "linear-gradient(135deg,#059669,#0d9488)",
-    category: "text-to-video", catLabel: "Text-to-Video",
-    license: "Custom open", cost: "Free", costType: "free",
-    desc: "Tencent's high-realism open video model. Known for strong photorealistic output. Requires significant GPU memory — best on workstation or server GPUs.",
-    hw: { gpu: "24+ GB VRAM", ram: "32 GB", os: "Linux" },
-    hfSpace: "https://huggingface.co/tencent/HunyuanVideo",
-    replicateModel: null,
-    links: { github: "https://github.com/Tencent/HunyuanVideo", docs: "https://github.com/Tencent/HunyuanVideo#readme" },
-    setup: [
-      { label: "Clone and install", cmd: "git clone https://github.com/Tencent/HunyuanVideo && cd HunyuanVideo && pip install -r requirements.txt" }
+  { id:"hunyuanvideo", abbrev:"HV", name:"HunyuanVideo", org:"Tencent",
+    iconBg:"linear-gradient(135deg,#059669,#0d9488)",
+    category:"text-to-video", catLabel:"Text-to-Video",
+    license:"Custom open", cost:"Free", costType:"free",
+    desc:"Tencent's high-realism open video model. Strong photorealistic output. Requires significant GPU — best on workstation/server.",
+    hw:{ gpu:"24+ GB VRAM", ram:"32 GB", os:"Linux" },
+    hfSpace:"https://huggingface.co/tencent/HunyuanVideo",
+    replicateModel:null,
+    links:{ github:"https://github.com/Tencent/HunyuanVideo", docs:"https://github.com/Tencent/HunyuanVideo#readme" },
+    setup:[{ label:"Clone & install", cmd:"git clone https://github.com/Tencent/HunyuanVideo && cd HunyuanVideo && pip install -r requirements.txt" }]
+  },
+  { id:"animatediff", abbrev:"AD", name:"AnimateDiff", org:"guoyww",
+    iconBg:"linear-gradient(135deg,#c026d3,#9333ea)",
+    category:"text-to-video", catLabel:"Text-to-Video",
+    license:"Apache 2.0", cost:"Free", costType:"free",
+    desc:"Adds animation to Stable Diffusion image models. Great for stylized loops and character animation. Works with ComfyUI and Automatic1111.",
+    hw:{ gpu:"8 GB VRAM", ram:"8 GB", os:"Linux / Win / Mac" },
+    hfSpace:"https://huggingface.co/spaces/guoyww/AnimateDiff",
+    replicateModel:"lucataco/animate-diff",
+    replicateInput:{ gif_duration:"3s" },
+    links:{ github:"https://github.com/guoyww/AnimateDiff", docs:"https://github.com/guoyww/AnimateDiff#readme" },
+    setup:[
+      { label:"Via ComfyUI", cmd:"# Install ComfyUI, then add AnimateDiff-Evolved via ComfyUI Manager" },
+      { label:"Direct", cmd:"git clone https://github.com/guoyww/AnimateDiff && pip install -r requirements.txt" }
     ]
   },
-  {
-    id: "animatediff", abbrev: "AD", name: "AnimateDiff", org: "guoyww",
-    iconBg: "linear-gradient(135deg,#c026d3,#9333ea)",
-    category: "text-to-video", catLabel: "Text-to-Video",
-    license: "Apache 2.0", cost: "Free", costType: "free",
-    desc: "Plugin that adds animation to Stable Diffusion image models. Great for stylized loops and character animation. Works with ComfyUI and Automatic1111.",
-    hw: { gpu: "8 GB VRAM", ram: "8 GB", os: "Linux / Win / Mac" },
-    hfSpace: "https://huggingface.co/spaces/guoyww/AnimateDiff",
-    replicateModel: "lucataco/animate-diff",
-    replicateInput: { gif_duration: "3s" },
-    links: { github: "https://github.com/guoyww/AnimateDiff", docs: "https://github.com/guoyww/AnimateDiff#readme" },
-    setup: [
-      { label: "Via ComfyUI (recommended)", cmd: "# Install ComfyUI, then add AnimateDiff-Evolved via ComfyUI Manager" },
-      { label: "Direct install", cmd: "git clone https://github.com/guoyww/AnimateDiff && pip install -r requirements.txt" }
+  { id:"opensora", abbrev:"OS", name:"Open-Sora", org:"hpcaitech",
+    iconBg:"linear-gradient(135deg,#0284c7,#0369a1)",
+    category:"text-to-video", catLabel:"Text-to-Video",
+    license:"Apache 2.0", cost:"Free", costType:"free",
+    desc:"Community Sora-style video generation. Focuses on scalability and research. Good for experimenting with video diffusion.",
+    hw:{ gpu:"16 GB VRAM", ram:"16 GB", os:"Linux" },
+    hfSpace:null, webDemo:"https://hpcaitech.github.io/Open-Sora/",
+    replicateModel:null,
+    links:{ github:"https://github.com/hpcaitech/Open-Sora", docs:"https://github.com/hpcaitech/Open-Sora/blob/main/docs" },
+    setup:[{ label:"Clone & install", cmd:"git clone https://github.com/hpcaitech/Open-Sora && pip install -v ." }]
+  },
+  { id:"manim", abbrev:"MN", name:"Manim Community", org:"ManimCommunity",
+    iconBg:"linear-gradient(135deg,#047857,#065f46)",
+    category:"code-driven", catLabel:"Code-Driven",
+    license:"MIT", cost:"Free", costType:"free",
+    desc:"Python library for math and explanatory animations. Used by 3Blue1Brown. CPU only — no GPU needed. Write Python, get beautiful animations.",
+    hw:{ gpu:"None", ram:"Any", os:"Linux / Win / Mac" },
+    hfSpace:null, webDemo:"https://docs.manim.community/en/stable/examples.html",
+    replicateModel:null, isLocal:true, localLang:"python",
+    runCmd:"manim -pql your_scene.py YourScene",
+    links:{ github:"https://github.com/ManimCommunity/manim", docs:"https://docs.manim.community" },
+    setup:[
+      { label:"Install", cmd:"pip install manim" },
+      { label:"Run", cmd:"manim -pql scene.py MyScene" }
     ]
   },
-  {
-    id: "opensora", abbrev: "OS", name: "Open-Sora", org: "hpcaitech",
-    iconBg: "linear-gradient(135deg,#0284c7,#0369a1)",
-    category: "text-to-video", catLabel: "Text-to-Video",
-    license: "Apache 2.0", cost: "Free", costType: "free",
-    desc: "Community open-source re-implementation of Sora-style video generation. Focuses on scalability and research. Good for experimenting with video diffusion.",
-    hw: { gpu: "16 GB VRAM", ram: "16 GB", os: "Linux" },
-    hfSpace: null,
-    webDemo: "https://hpcaitech.github.io/Open-Sora/",
-    replicateModel: null,
-    links: { github: "https://github.com/hpcaitech/Open-Sora", docs: "https://github.com/hpcaitech/Open-Sora/blob/main/docs" },
-    setup: [
-      { label: "Clone and install", cmd: "git clone https://github.com/hpcaitech/Open-Sora && pip install -v ." }
+  { id:"generative-manim", abbrev:"GM", name:"Generative Manim", org:"360macky",
+    iconBg:"linear-gradient(135deg,#b45309,#d97706)",
+    category:"code-driven", catLabel:"Code-Driven",
+    license:"MIT", cost:"~$0.01 / clip", costType:"low",
+    desc:"Type a prompt, AI generates Manim Python code, renders animation. Needs an OpenAI API key (very cheap). Has a live web UI.",
+    hw:{ gpu:"None", ram:"Any", os:"Any (web)" },
+    hfSpace:null, webDemo:"https://generative-manim.vercel.app",
+    replicateModel:null,
+    links:{ github:"https://github.com/360macky/generative-manim", docs:"https://github.com/360macky/generative-manim#readme" },
+    setup:[
+      { label:"Clone", cmd:"git clone https://github.com/360macky/generative-manim" },
+      { label:"Set key", cmd:"echo 'OPENAI_API_KEY=sk-...' > .env" },
+      { label:"Run", cmd:"npm install && npm run dev" }
     ]
   },
-  {
-    id: "manim", abbrev: "MN", name: "Manim Community", org: "ManimCommunity",
-    iconBg: "linear-gradient(135deg,#047857,#065f46)",
-    category: "code-driven", catLabel: "Code-Driven",
-    license: "MIT", cost: "Free", costType: "free",
-    desc: "Python library for mathematical and explanatory animations. Used by 3Blue1Brown. Fully CPU-based — no GPU needed. Write Python code, get beautiful animations.",
-    hw: { gpu: "None needed", ram: "Any", os: "Linux / Win / Mac" },
-    hfSpace: null,
-    webDemo: "https://docs.manim.community/en/stable/examples.html",
-    replicateModel: null,
-    links: { github: "https://github.com/ManimCommunity/manim", docs: "https://docs.manim.community" },
-    setup: [
-      { label: "Install via pip", cmd: "pip install manim" },
-      { label: "Create scene.py with a Scene class", cmd: "# See: https://docs.manim.community/en/stable/tutorials" },
-      { label: "Render animation", cmd: "manim -pql scene.py MyScene" }
+  { id:"remotion", abbrev:"RE", name:"Remotion", org:"remotion-dev",
+    iconBg:"linear-gradient(135deg,#2563eb,#1d4ed8)",
+    category:"code-driven", catLabel:"Code-Driven",
+    license:"MIT (personal)", cost:"Free personal", costType:"free",
+    desc:"Create videos with React components. ~72k stars. Write React, Remotion renders to MP4. Perfect for data-driven and brand animations.",
+    hw:{ gpu:"None", ram:"Any", os:"Linux / Win / Mac" },
+    hfSpace:null, webDemo:"https://www.remotion.dev/showcase",
+    replicateModel:null, isLocal:true, localLang:"jsx",
+    runCmd:"npx remotion preview",
+    links:{ github:"https://github.com/remotion-dev/remotion", docs:"https://www.remotion.dev/docs" },
+    setup:[
+      { label:"Create project", cmd:"npx create-video@latest" },
+      { label:"Preview", cmd:"npm start" },
+      { label:"Render", cmd:"npx remotion render src/index.ts MyComp out/video.mp4" }
     ]
   },
-  {
-    id: "generative-manim", abbrev: "GM", name: "Generative Manim", org: "360macky",
-    iconBg: "linear-gradient(135deg,#b45309,#d97706)",
-    category: "code-driven", catLabel: "Code-Driven",
-    license: "MIT", cost: "~$0.01 / clip", costType: "low",
-    desc: "Type a text prompt, AI generates Manim Python code, renders animation. Needs an OpenAI API key (very cheap per use). Has a web UI you can use right now.",
-    hw: { gpu: "None", ram: "Any", os: "Any (web)" },
-    hfSpace: null,
-    webDemo: "https://generative-manim.vercel.app",
-    replicateModel: null,
-    links: { github: "https://github.com/360macky/generative-manim", docs: "https://github.com/360macky/generative-manim#readme" },
-    setup: [
-      { label: "Clone repo", cmd: "git clone https://github.com/360macky/generative-manim" },
-      { label: "Add OpenAI key to .env", cmd: "echo 'OPENAI_API_KEY=sk-...' > .env" },
-      { label: "Install and run", cmd: "npm install && npm run dev" }
+  { id:"moviepy", abbrev:"MP", name:"MoviePy", org:"Zulko",
+    iconBg:"linear-gradient(135deg,#374151,#4b5563)",
+    category:"code-driven", catLabel:"Code-Driven",
+    license:"MIT", cost:"Free", costType:"free",
+    desc:"Python video editing and compositing library. Clip, text, effects, audio. Great for building pipelines around AI-generated clips.",
+    hw:{ gpu:"None", ram:"Any", os:"Linux / Win / Mac" },
+    replicateModel:null, isLocal:true, localLang:"python",
+    runCmd:"python your_script.py",
+    links:{ github:"https://github.com/Zulko/moviepy", docs:"https://zulko.github.io/moviepy" },
+    setup:[
+      { label:"Install", cmd:"pip install moviepy" },
+      { label:"Run your script", cmd:"python your_script.py" }
     ]
   },
-  {
-    id: "remotion", abbrev: "RE", name: "Remotion", org: "remotion-dev",
-    iconBg: "linear-gradient(135deg,#2563eb,#1d4ed8)",
-    category: "code-driven", catLabel: "Code-Driven",
-    license: "MIT (personal)", cost: "Free personal", costType: "free",
-    desc: "Create videos programmatically with React. Write React components, Remotion renders them to MP4. ~72k GitHub stars. Perfect for data-driven or brand animations.",
-    hw: { gpu: "None", ram: "Any", os: "Linux / Win / Mac" },
-    hfSpace: null,
-    webDemo: "https://www.remotion.dev/showcase",
-    replicateModel: null,
-    links: { github: "https://github.com/remotion-dev/remotion", docs: "https://www.remotion.dev/docs" },
-    setup: [
-      { label: "Create new project", cmd: "npx create-video@latest" },
-      { label: "Start dev server", cmd: "npm start" },
-      { label: "Render to MP4", cmd: "npx remotion render src/index.ts MyComp out/video.mp4" }
+  { id:"openmontageinc", abbrev:"OM", name:"OpenMontage", org:"OpenMontageInc",
+    iconBg:"linear-gradient(135deg,#ec4899,#be185d)",
+    category:"agentic", catLabel:"Agentic",
+    license:"Open", cost:"Free + LLM costs", costType:"low",
+    desc:"Agentic pipeline: AI coding assistant → fully automated multimedia creation pipeline. Coordinates multiple models from script to final video.",
+    hw:{ gpu:"Optional", ram:"Any", os:"Linux / Win / Mac" },
+    replicateModel:null,
+    links:{ github:"https://github.com/OpenMontageInc/OpenMontage", docs:"https://github.com/OpenMontageInc/OpenMontage#readme" },
+    setup:[
+      { label:"Clone", cmd:"git clone https://github.com/OpenMontageInc/OpenMontage" },
+      { label:"Install", cmd:"pip install -r requirements.txt" }
     ]
   },
-  {
-    id: "moviepy", abbrev: "MP", name: "MoviePy", org: "Zulko",
-    iconBg: "linear-gradient(135deg,#374151,#4b5563)",
-    category: "code-driven", catLabel: "Code-Driven",
-    license: "MIT", cost: "Free", costType: "free",
-    desc: "Python library for video editing and compositing. Clip clips, add text, apply effects, merge audio. Great for building automation pipelines around AI-generated clips.",
-    hw: { gpu: "None", ram: "Any", os: "Linux / Win / Mac" },
-    hfSpace: null,
-    replicateModel: null,
-    links: { github: "https://github.com/Zulko/moviepy", docs: "https://zulko.github.io/moviepy" },
-    setup: [
-      { label: "Install", cmd: "pip install moviepy" },
-      { label: "Quick example", cmd: "python -c \"from moviepy import VideoFileClip; clip = VideoFileClip('input.mp4').subclip(0,5); clip.write_videofile('out.mp4')\"" }
+  { id:"replicate", abbrev:"RP", name:"Replicate.com", org:"API service",
+    iconBg:"linear-gradient(135deg,#0f172a,#334155)",
+    category:"cloud-api", catLabel:"Cloud API",
+    license:"Pay-per-use", cost:"$0.01-0.10 / clip", costType:"low",
+    desc:"Hosts all major open models as pay-per-second APIs. No GPU needed. Best way to test models before self-hosting. Includes free trial credits.",
+    hw:{ gpu:"None (cloud)", ram:"None", os:"Any" },
+    webDemo:"https://replicate.com/collections/text-to-video",
+    replicateModel:null,
+    links:{ github:"https://github.com/replicate/replicate-python", docs:"https://replicate.com/docs" },
+    setup:[
+      { label:"Install", cmd:"pip install replicate" },
+      { label:"Set token", cmd:"export REPLICATE_API_TOKEN=r8_your_token" },
+      { label:"Run", cmd:"python -c \"import replicate; print(replicate.run('wan-ai/wan2.1-t2v-480p', input={'prompt':'A cat on a skateboard'}))\"" }
     ]
   },
-  {
-    id: "openmontageinc", abbrev: "OM", name: "OpenMontage", org: "OpenMontageInc",
-    iconBg: "linear-gradient(135deg,#ec4899,#be185d)",
-    category: "agentic", catLabel: "Agentic",
-    license: "Open", cost: "Free + LLM costs", costType: "low",
-    desc: "Agentic pipeline that transforms AI coding assistants into fully automated multimedia creation pipelines. Coordinates multiple AI models from script to final video.",
-    hw: { gpu: "Optional", ram: "Any", os: "Linux / Win / Mac" },
-    hfSpace: null,
-    replicateModel: null,
-    links: { github: "https://github.com/OpenMontageInc/OpenMontage", docs: "https://github.com/OpenMontageInc/OpenMontage#readme" },
-    setup: [
-      { label: "Clone repo", cmd: "git clone https://github.com/OpenMontageInc/OpenMontage" },
-      { label: "Install", cmd: "pip install -r requirements.txt" }
-    ]
-  },
-  {
-    id: "replicate", abbrev: "RP", name: "Replicate.com", org: "API service",
-    iconBg: "linear-gradient(135deg,#0f172a,#334155)",
-    category: "cloud-api", catLabel: "Cloud API",
-    license: "Pay-per-use", cost: "$0.01-0.10 / clip", costType: "low",
-    desc: "Hosts all major open models (Wan2.1, LTX-Video, AnimateDiff etc.) as pay-per-second APIs. No GPU needed. Best way to test models before self-hosting. Free trial credits included.",
-    hw: { gpu: "None (cloud)", ram: "None", os: "Any (API)" },
-    webDemo: "https://replicate.com/collections/text-to-video",
-    replicateModel: null,
-    links: { github: "https://github.com/replicate/replicate-python", docs: "https://replicate.com/docs" },
-    setup: [
-      { label: "Install client", cmd: "pip install replicate" },
-      { label: "Set API token", cmd: "export REPLICATE_API_TOKEN=r8_your_token_here" },
-      { label: "Run Wan2.1 model", cmd: "python -c \"import replicate; output = replicate.run('wan-ai/wan2.1-t2v-480p', input={'prompt':'A cat on a skateboard'}); print(output)\"" }
-    ]
-  },
-  {
-    id: "falai", abbrev: "FL", name: "fal.ai", org: "API service",
-    iconBg: "linear-gradient(135deg,#431407,#7c2d12)",
-    category: "cloud-api", catLabel: "Cloud API",
-    license: "Pay-per-use", cost: "$0.01-0.08 / clip", costType: "low",
-    desc: "Fast inference API for video generation models. Often faster than Replicate for LTX-Video and AnimateDiff. Good free tier. Easy Python and JavaScript SDKs.",
-    hw: { gpu: "None (cloud)", ram: "None", os: "Any (API)" },
-    webDemo: "https://fal.ai/models",
-    replicateModel: null,
-    links: { github: "https://github.com/fal-ai/fal", docs: "https://fal.ai/docs" },
-    setup: [
-      { label: "Install client", cmd: "pip install fal-client" },
-      { label: "Set API key", cmd: "export FAL_KEY=your_key_here" },
-      { label: "Run LTX-Video", cmd: "python -c \"import fal_client; result = fal_client.subscribe('fal-ai/ltx-video', arguments={'prompt':'a sunset timelapse'}); print(result)\"" }
+  { id:"falai", abbrev:"FL", name:"fal.ai", org:"API service",
+    iconBg:"linear-gradient(135deg,#431407,#7c2d12)",
+    category:"cloud-api", catLabel:"Cloud API",
+    license:"Pay-per-use", cost:"$0.01-0.08 / clip", costType:"low",
+    desc:"Fast inference API for video models. Often faster than Replicate for LTX-Video. Good free tier. Easy Python and JS SDKs.",
+    hw:{ gpu:"None (cloud)", ram:"None", os:"Any" },
+    webDemo:"https://fal.ai/models",
+    replicateModel:null,
+    links:{ github:"https://github.com/fal-ai/fal", docs:"https://fal.ai/docs" },
+    setup:[
+      { label:"Install", cmd:"pip install fal-client" },
+      { label:"Set key", cmd:"export FAL_KEY=your_key" },
+      { label:"Run", cmd:"python -c \"import fal_client; print(fal_client.subscribe('fal-ai/ltx-video', arguments={'prompt':'a sunset timelapse'}))\"" }
     ]
   }
 ];
 
-// ── State ──
-let state = {};
+// Studio tool options per input type
+const STUDIO_OPTS = {
+  text: [
+    { key:"wan21-rp", label:"Wan2.1", note:"Best quality · via Replicate API", badge:"api", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
+      action:"replicate", model:"wan-ai/wan2.1-t2v-480p", input:{ num_frames:16, num_inference_steps:20 } },
+    { key:"ltx-rp", label:"LTX-Video", note:"Fast on consumer GPU · via Replicate API", badge:"api", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
+      action:"replicate", model:"lightricks/ltx-video", input:{} },
+    { key:"animatediff-rp", label:"AnimateDiff", note:"Stylized loops · via Replicate API", badge:"api", iconBg:"linear-gradient(135deg,#c026d3,#9333ea)", abbrev:"AD",
+      action:"replicate", model:"lucataco/animate-diff", input:{ gif_duration:"3s" } },
+    { key:"cogvideox-rp", label:"CogVideoX", note:"Strong quality · via Replicate API", badge:"api", iconBg:"linear-gradient(135deg,#7c3aed,#a855f7)", abbrev:"CV",
+      action:"replicate", model:"chenxwh/cogvideox-5b", input:{ num_frames:49 } },
+    { key:"wan21-hf", label:"Wan2.1 (Free)", note:"No API key — opens HuggingFace demo", badge:"free", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
+      action:"open", url:"https://huggingface.co/spaces/Wan-AI/Wan2.1-T2V-14B" },
+    { key:"ltx-hf", label:"LTX-Video (Free)", note:"No API key — opens HuggingFace demo", badge:"free", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
+      action:"open", url:"https://huggingface.co/spaces/Lightricks/LTX-Video" },
+    { key:"cogvx-hf", label:"CogVideoX (Free)", note:"No API key — opens HuggingFace demo", badge:"free", iconBg:"linear-gradient(135deg,#7c3aed,#a855f7)", abbrev:"CV",
+      action:"open", url:"https://huggingface.co/spaces/THUDM/CogVideoX-5B" },
+    { key:"genmanim", label:"Generative Manim", note:"Text → math/explainer animation (web)", badge:"web", iconBg:"linear-gradient(135deg,#b45309,#d97706)", abbrev:"GM",
+      action:"open", url:"https://generative-manim.vercel.app" },
+  ],
+  image: [
+    { key:"wan21-i2v-hf", label:"Wan2.1 I2V (Free)", note:"Upload image directly — HuggingFace demo", badge:"free", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
+      action:"open", url:"https://huggingface.co/spaces/Wan-AI/Wan2.1-I2V-14B" },
+    { key:"ltx-i2v-hf", label:"LTX-Video I2V (Free)", note:"Image-to-video — HuggingFace demo", badge:"free", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
+      action:"open", url:"https://huggingface.co/spaces/Lightricks/LTX-Video" },
+    { key:"wan21-i2v-rp", label:"Wan2.1 I2V", note:"Image-to-video · needs public image URL · Replicate", badge:"api", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
+      action:"replicate", model:"wan-ai/wan2.1-i2v-480p", input:{ num_frames:16 }, needsImageUrl:true },
+    { key:"animatediff-rp2", label:"AnimateDiff", note:"Stylize and animate your image · Replicate", badge:"api", iconBg:"linear-gradient(135deg,#c026d3,#9333ea)", abbrev:"AD",
+      action:"replicate", model:"lucataco/animate-diff", input:{ gif_duration:"3s" } },
+  ],
+  code: [
+    { key:"genmanim-web", label:"Generative Manim", note:"Type description → AI writes + runs Manim", badge:"web", iconBg:"linear-gradient(135deg,#b45309,#d97706)", abbrev:"GM",
+      action:"open", url:"https://generative-manim.vercel.app" },
+    { key:"manim-local", label:"Manim (local)", note:"Python Scene class — run with manim CLI", badge:"local", iconBg:"linear-gradient(135deg,#047857,#065f46)", abbrev:"MN",
+      action:"local", lang:"python", runCmd:"manim -pql scene.py YourScene" },
+    { key:"remotion-local", label:"Remotion (local)", note:"React/JSX component — run with npm start", badge:"local", iconBg:"linear-gradient(135deg,#2563eb,#1d4ed8)", abbrev:"RE",
+      action:"local", lang:"jsx", runCmd:"npm start (after npx create-video@latest)" },
+    { key:"moviepy-local", label:"MoviePy (local)", note:"Python script — run with python", badge:"local", iconBg:"linear-gradient(135deg,#374151,#4b5563)", abbrev:"MP",
+      action:"local", lang:"python", runCmd:"python your_script.py" },
+  ]
+};
+
+// ─── State ─────────────────────────────────────────────────────────────────
+let userState = {};
+let activeTab = "text";
+let selectedOpt = null;
 let catFilter = "all";
-let statusFilter = "all";
-let apiPanelOpen = false;
+let stFilter = "all";
 
-function loadState() {
-  try { state = JSON.parse(localStorage.getItem("ai-anim-v2") || "{}"); } catch { state = {}; }
-}
-function saveState() {
-  try { localStorage.setItem("ai-anim-v2", JSON.stringify(state)); } catch {}
-}
-function getTS(id) { return state[id] || { status: "untried", stars: 0, notes: "" }; }
+function loadState() { try { userState = JSON.parse(localStorage.getItem("aie-v3") || "{}"); } catch { userState = {}; } }
+function saveState() { try { localStorage.setItem("aie-v3", JSON.stringify(userState)); } catch {} }
+function getTS(id) { return userState[id] || { status:"untried", stars:0, notes:"" }; }
 
-// ── API key ──
-function toggleApiPanel() {
-  apiPanelOpen = !apiPanelOpen;
-  document.getElementById("api-panel").classList.toggle("open", apiPanelOpen);
-  if (apiPanelOpen) {
-    const saved = localStorage.getItem("replicate-token");
-    if (saved) document.getElementById("replicate-token-input").value = saved;
+// ─── API key ───────────────────────────────────────────────────────────────
+function toggleApiBar() {
+  const bar = document.getElementById("api-bar");
+  const open = bar.classList.toggle("open");
+  if (open) {
+    const t = localStorage.getItem("replicate-token");
+    if (t) document.getElementById("api-token-input").value = t;
   }
 }
-function saveReplicateToken() {
-  const val = document.getElementById("replicate-token-input").value.trim();
-  if (!val) return;
-  localStorage.setItem("replicate-token", val);
-  const el = document.getElementById("api-saved");
-  el.style.display = "inline";
-  setTimeout(() => el.style.display = "none", 2000);
+function saveToken() {
+  const v = document.getElementById("api-token-input").value.trim();
+  if (!v) return;
+  localStorage.setItem("replicate-token", v);
+  const ok = document.getElementById("api-ok");
+  ok.style.display = "inline"; setTimeout(() => ok.style.display = "none", 2000);
+}
+function getToken() { return localStorage.getItem("replicate-token") || document.getElementById("api-token-input").value.trim(); }
+
+// ─── Studio: tabs ──────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  activeTab = tab;
+  document.querySelectorAll(".itab").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + tab));
+  selectedOpt = null;
+  renderToolList();
+  resetOutput();
+  updateActionBar();
 }
 
-// ── Filters ──
-function setCatFilter(el, val) {
-  catFilter = val;
-  document.querySelectorAll("[data-filter-cat]").forEach(b => b.classList.toggle("active", b.dataset.filterCat === val));
-  applyFilters();
+// ─── Studio: tool list ─────────────────────────────────────────────────────
+function renderToolList() {
+  const list = document.getElementById("tool-list");
+  list.innerHTML = "";
+  const opts = STUDIO_OPTS[activeTab] || [];
+  opts.forEach(opt => {
+    const el = document.createElement("div");
+    el.className = "tool-opt" + (selectedOpt && selectedOpt.key === opt.key ? " selected" : "");
+    el.onclick = () => selectOpt(opt, el);
+    const badgeClass = { free:"badge-free", api:"badge-api", local:"badge-local", web:"badge-web" }[opt.badge] || "badge-api";
+    const badgeLabel = { free:"Free", api:"Replicate", local:"Local", web:"Web" }[opt.badge] || opt.badge;
+    el.innerHTML = `
+      <div class="tool-opt-icon" style="background:${opt.iconBg}">${opt.abbrev}</div>
+      <div class="tool-opt-info">
+        <div class="tool-opt-name">${opt.label}</div>
+        <div class="tool-opt-note">${opt.note}</div>
+      </div>
+      <div class="tool-opt-badge ${badgeClass}">${badgeLabel}</div>
+    `;
+    list.appendChild(el);
+  });
 }
-function setStatusFilter(el, val) {
-  statusFilter = val;
-  document.querySelectorAll("[data-filter-status]").forEach(b => b.classList.toggle("active", b.dataset.filterStatus === val));
-  applyFilters();
+
+function selectOpt(opt, el) {
+  selectedOpt = opt;
+  document.querySelectorAll(".tool-opt").forEach(e => e.classList.remove("selected"));
+  el.classList.add("selected");
+  updateActionBar();
 }
-function applyFilters() {
-  const q = document.getElementById("search-input").value.toLowerCase();
-  let visible = 0;
+
+function updateActionBar() {
+  const genBtn = document.getElementById("btn-generate");
+  const openBtn = document.getElementById("btn-open");
+  const copyBtn = document.getElementById("btn-copy-setup");
+  const statusEl = document.getElementById("action-status");
+
+  if (!selectedOpt) {
+    genBtn.disabled = true; genBtn.style.display = "inline-block";
+    openBtn.style.display = "none";
+    copyBtn.style.display = "none";
+    statusEl.textContent = "Select a tool above to start";
+    statusEl.className = "action-status";
+    return;
+  }
+
+  if (selectedOpt.action === "replicate") {
+    genBtn.disabled = false; genBtn.style.display = "inline-block";
+    openBtn.style.display = "none";
+    copyBtn.style.display = "none";
+    statusEl.textContent = "Will generate via Replicate API (" + selectedOpt.model + ")";
+    statusEl.className = "action-status";
+  } else if (selectedOpt.action === "open") {
+    genBtn.disabled = true; genBtn.style.display = "none";
+    openBtn.style.display = "inline-block";
+    copyBtn.style.display = "none";
+    statusEl.textContent = "Will open the tool in a new browser tab";
+    statusEl.className = "action-status";
+  } else if (selectedOpt.action === "local") {
+    genBtn.disabled = true; genBtn.style.display = "none";
+    openBtn.style.display = "none";
+    copyBtn.style.display = "inline-block";
+    statusEl.textContent = "Copy the run command and execute locally";
+    statusEl.className = "action-status";
+  }
+}
+
+function openTool() {
+  if (!selectedOpt || !selectedOpt.url) return;
+  window.open(selectedOpt.url, "_blank", "noopener");
+}
+
+function copySetup() {
+  if (!selectedOpt || !selectedOpt.runCmd) return;
+  navigator.clipboard.writeText(selectedOpt.runCmd).catch(() => {});
+  const btn = document.getElementById("btn-copy-setup");
+  btn.textContent = "Copied!";
+  setTimeout(() => btn.textContent = "Copy Run Command", 1500);
+  showHint(`<strong>Run this in your terminal:</strong><div class="output-code-block">${selectedOpt.runCmd}</div>
+    <div style="margin-top:8px;color:var(--text3)">Save your code to a file first, then run the command above in the same directory.</div>`);
+}
+
+// ─── Studio: generate ──────────────────────────────────────────────────────
+async function runGenerate() {
+  if (!selectedOpt || selectedOpt.action !== "replicate") return;
+
+  const token = getToken();
+  if (!token) {
+    setStatus2("No API token. Click 'API Key' in the header to add your Replicate token.", "error");
+    return;
+  }
+
+  // Build input
+  const input = { ...selectedOpt.input };
+
+  if (activeTab === "text") {
+    const prompt = document.getElementById("text-prompt").value.trim();
+    if (!prompt) { setStatus2("Write a prompt first.", "error"); return; }
+    input.prompt = prompt;
+  } else if (activeTab === "image") {
+    const prompt = document.getElementById("image-prompt").value.trim();
+    if (prompt) input.prompt = prompt;
+    if (selectedOpt.needsImageUrl) {
+      setStatus2("For image-to-video via Replicate, the image must be a public URL. Use 'Open in Browser' to try the HuggingFace demo instead — it supports direct image upload.", "error");
+      return;
+    }
+    // Try passing image as text prompt hint
+    if (!prompt) { setStatus2("Add a motion description (what should happen in the video).", "error"); return; }
+  } else if (activeTab === "code") {
+    const code = document.getElementById("code-input").value.trim();
+    if (code) input.prompt = "Create an animation based on this code: " + code.substring(0, 300);
+    else { setStatus2("Paste some code first.", "error"); return; }
+  }
+
+  const genBtn = document.getElementById("btn-generate");
+  genBtn.disabled = true;
+  setStatus2("Submitting to Replicate...", "loading");
+  resetOutput();
+
+  try {
+    const resp = await fetch(`https://api.replicate.com/v1/models/${selectedOpt.model}/predictions`, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ input })
+    });
+
+    if (!resp.ok) {
+      let msg = resp.status;
+      try { const j = await resp.json(); msg = j.detail || j.error || msg; } catch {}
+      setStatus2("Error: " + msg, "error");
+      genBtn.disabled = false;
+      return;
+    }
+
+    let result = await resp.json();
+    setStatus2("Processing... this usually takes 1-3 minutes.", "loading");
+
+    let polls = 0;
+    while (!["succeeded","failed","canceled"].includes(result.status) && polls < 90) {
+      await new Promise(r => setTimeout(r, 4000));
+      polls++;
+      const pr = await fetch(result.urls.get, { headers: { "Authorization": `Bearer ${token}` } });
+      result = await pr.json();
+      setStatus2(`Processing... (${result.status}, ${polls * 4}s elapsed)`, "loading");
+    }
+
+    if (result.status === "succeeded") {
+      const url = Array.isArray(result.output) ? result.output[0] : result.output;
+      if (url) {
+        showVideo(url);
+        setStatus2("Done! Your animation is ready.", "success");
+      } else {
+        setStatus2("Generation succeeded but no video URL returned.", "error");
+      }
+    } else if (polls >= 90) {
+      setStatus2("Timed out. Check replicate.com/predictions for your result.", "error");
+    } else {
+      setStatus2("Failed: " + (result.error || result.status), "error");
+    }
+  } catch(e) {
+    if (e.name === "TypeError" || (e.message && e.message.includes("fetch"))) {
+      setStatus2("Network error — generation only works when this file is opened locally or via GitHub Pages, not on the claude.ai preview.", "error");
+    } else {
+      setStatus2("Error: " + e.message, "error");
+    }
+  }
+  genBtn.disabled = false;
+}
+
+function setStatus2(msg, type) {
+  const el = document.getElementById("action-status");
+  el.textContent = msg;
+  el.className = "action-status " + (type || "");
+}
+function showVideo(url) {
+  const out = document.getElementById("studio-output");
+  const vid = document.getElementById("output-video");
+  const hint = document.getElementById("output-hint");
+  out.style.display = "block";
+  vid.src = url; vid.style.display = "block";
+  hint.style.display = "none";
+}
+function showHint(html) {
+  const out = document.getElementById("studio-output");
+  const vid = document.getElementById("output-video");
+  const hint = document.getElementById("output-hint");
+  out.style.display = "block";
+  vid.style.display = "none";
+  hint.innerHTML = html; hint.style.display = "block";
+}
+function resetOutput() {
+  const out = document.getElementById("studio-output");
+  out.style.display = "none";
+}
+
+// ─── Image upload ──────────────────────────────────────────────────────────
+function loadImage(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const preview = document.getElementById("img-preview");
+    const ph = document.getElementById("upload-ph");
+    preview.src = e.target.result;
+    preview.style.display = "block";
+    ph.style.display = "none";
+  };
+  reader.readAsDataURL(file);
+}
+function dragOver(e) { e.preventDefault(); document.getElementById("upload-zone").classList.add("drag-over"); }
+function dragLeave(e) { document.getElementById("upload-zone").classList.remove("drag-over"); }
+function dropImage(e) {
+  e.preventDefault();
+  document.getElementById("upload-zone").classList.remove("drag-over");
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith("image/")) loadImage(file);
+}
+
+// ─── Explorer filters ──────────────────────────────────────────────────────
+function setCat(el, v) {
+  catFilter = v;
+  document.querySelectorAll("[data-cat]").forEach(b => b.classList.toggle("active", b.dataset.cat === v));
+  filterCards();
+}
+function setSt(el, v) {
+  stFilter = v;
+  document.querySelectorAll("[data-st]").forEach(b => b.classList.toggle("active", b.dataset.st === v));
+  filterCards();
+}
+function filterCards() {
+  const q = document.getElementById("search").value.toLowerCase();
+  let vis = 0;
   TOOLS.forEach(t => {
     const ts = getTS(t.id);
     const ok = (catFilter === "all" || t.category === catFilter) &&
-               (statusFilter === "all" || ts.status === statusFilter) &&
+               (stFilter === "all" || ts.status === stFilter) &&
                (!q || t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q) || t.org.toLowerCase().includes(q));
     const card = document.getElementById("card-" + t.id);
-    if (card) { card.classList.toggle("hidden", !ok); if (ok) visible++; }
+    if (card) { card.classList.toggle("hidden", !ok); if (ok) vis++; }
   });
   const empty = document.getElementById("empty-state");
-  if (empty) empty.style.display = visible === 0 ? "block" : "none";
+  if (empty) empty.style.display = vis === 0 ? "block" : "none";
   updateStats();
 }
 
-// ── Stats ──
+// ─── Stats ─────────────────────────────────────────────────────────────────
 function updateStats() {
   let testing = 0, tested = 0, fav = 0;
   TOOLS.forEach(t => {
@@ -881,257 +1061,100 @@ function updateStats() {
     if (s === "tested" || s === "favorite") tested++;
     if (s === "favorite") fav++;
   });
-  document.getElementById("stat-total").textContent = TOOLS.length;
-  document.getElementById("stat-testing").textContent = testing;
-  document.getElementById("stat-tested").textContent = tested;
-  document.getElementById("stat-fav").textContent = fav;
-  const pct = Math.round((tested / TOOLS.length) * 100);
-  document.getElementById("stat-pct").textContent = pct + "%";
-  document.getElementById("progress-fill").style.width = pct + "%";
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set("st-total", TOOLS.length); set("st-testing", testing);
+  set("st-tested", tested); set("st-fav", fav);
+  set("st-tested2", tested); set("st-fav2", fav);
 }
 
-// ── Status ──
+// ─── Status ────────────────────────────────────────────────────────────────
 function setStatus(id, status) {
-  const ts = getTS(id);
-  ts.status = status;
-  state[id] = ts;
-  saveState();
+  const ts = getTS(id); ts.status = status; userState[id] = ts; saveState();
   const card = document.getElementById("card-" + id);
   if (card) {
     card.className = "card status-" + status;
-    card.querySelectorAll(".status-btn").forEach(b => {
-      b.className = "status-btn" + (b.dataset.status === status ? " active-" + status : "");
-    });
+    card.querySelectorAll(".status-btn").forEach(b => b.className = "status-btn" + (b.dataset.s === status ? " active-" + status : ""));
   }
-  applyFilters();
+  filterCards();
 }
 
-// ── Stars ──
+// ─── Stars ─────────────────────────────────────────────────────────────────
 function setStars(id, n) {
-  const ts = getTS(id);
-  ts.stars = ts.stars === n ? 0 : n;
-  state[id] = ts;
-  saveState();
+  const ts = getTS(id); ts.stars = ts.stars === n ? 0 : n; userState[id] = ts; saveState();
   document.querySelectorAll(`#stars-${id} .star`).forEach((s, i) => s.classList.toggle("filled", i < ts.stars));
-  const lbl = document.getElementById("star-lbl-" + id);
-  if (lbl) lbl.textContent = ts.stars > 0 ? ts.stars + "/5" : "";
+  const lbl = document.getElementById("starlbl-" + id); if (lbl) lbl.textContent = ts.stars > 0 ? ts.stars + "/5" : "";
 }
 
-// ── Notes ──
+// ─── Notes ─────────────────────────────────────────────────────────────────
 function toggleNotes(id) {
-  const ta = document.getElementById("notes-ta-" + id);
-  const btn = document.getElementById("notes-btn-" + id);
+  const ta = document.getElementById("notes-" + id), btn = document.getElementById("notesbtn-" + id);
   const open = ta.style.display !== "none";
   ta.style.display = open ? "none" : "block";
   btn.style.display = open ? "block" : "none";
   if (!open) ta.focus();
 }
 function saveNote(id) {
-  const ts = getTS(id);
-  ts.notes = document.getElementById("notes-ta-" + id).value;
-  state[id] = ts;
-  saveState();
-  const s = document.getElementById("notes-saved-" + id);
-  s.style.opacity = "1";
-  setTimeout(() => s.style.opacity = "0", 1500);
+  const ts = getTS(id); ts.notes = document.getElementById("notes-" + id).value; userState[id] = ts; saveState();
+  const s = document.getElementById("notessaved-" + id); s.style.opacity = "1"; setTimeout(() => s.style.opacity = "0", 1500);
 }
 
-// ── Setup toggle ──
-function toggleSetup(id) { document.getElementById("setup-panel-" + id).classList.toggle("open"); }
-
-// ── Copy command ──
+// ─── Setup ─────────────────────────────────────────────────────────────────
+function toggleSetup(id) { document.getElementById("setup-" + id).classList.toggle("open"); }
 function copyCmd(id, i) {
-  const tool = TOOLS.find(t => t.id === id);
-  if (!tool || !tool.setup[i]) return;
+  const tool = TOOLS.find(t => t.id === id); if (!tool || !tool.setup[i]) return;
   navigator.clipboard.writeText(tool.setup[i].cmd).catch(() => {});
-  const btn = document.getElementById("copy-" + id + "-" + i);
-  if (btn) { const orig = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = orig, 1500); }
+  const btn = document.getElementById("cpbtn-" + id + "-" + i);
+  if (btn) { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy", 1500); }
 }
 
-// ── Generate animation via Replicate ──
-function toggleGenerate(id) {
-  const body = document.getElementById("gen-body-" + id);
-  const arrow = document.getElementById("gen-arrow-" + id);
-  const open = body.classList.toggle("open");
-  if (arrow) arrow.textContent = open ? "^" : "v";
+// ─── Clear all ─────────────────────────────────────────────────────────────
+function clearAll() {
+  if (!confirm("Reset all statuses, ratings and notes?")) return;
+  userState = {}; saveState(); renderGrid(); filterCards();
 }
 
-async function generateAnimation(toolId) {
-  const token = localStorage.getItem("replicate-token") || document.getElementById("replicate-token-input").value.trim();
-  if (!token) {
-    setGenStatus(toolId, "No API token — click 'Replicate API Key' at the top to add one.", "error");
-    return;
-  }
-  const prompt = document.getElementById("gen-prompt-" + toolId).value.trim();
-  if (!prompt) { setGenStatus(toolId, "Enter a prompt first.", "error"); return; }
-  const tool = TOOLS.find(t => t.id === toolId);
-  const modelInput = document.getElementById("gen-model-" + toolId).value.trim();
-  if (!modelInput) { setGenStatus(toolId, "Enter a Replicate model ID.", "error"); return; }
+// ─── Badge class ───────────────────────────────────────────────────────────
+function bc(cat) { return { "code-driven":"bc code", "agentic":"bc agentic", "cloud-api":"bc cloud" }[cat] || "bc"; }
 
-  const btn = document.getElementById("gen-btn-" + toolId);
-  btn.disabled = true;
-  setGenStatus(toolId, "Submitting to Replicate...", "loading");
-  hideVideo(toolId);
-
-  try {
-    const inputPayload = { prompt, ...(tool.replicateInput || {}) };
-    const resp = await fetch(`https://api.replicate.com/v1/models/${modelInput}/predictions`, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ input: inputPayload })
-    });
-
-    if (!resp.ok) {
-      let msg = resp.status;
-      try { const j = await resp.json(); msg = j.detail || j.error || msg; } catch {}
-      setGenStatus(toolId, "Error: " + msg, "error");
-      btn.disabled = false;
-      return;
-    }
-
-    let result = await resp.json();
-    setGenStatus(toolId, "Processing... this takes 1-3 minutes.", "loading");
-
-    // Poll until done
-    let polls = 0;
-    while (result.status !== "succeeded" && result.status !== "failed" && result.status !== "canceled" && polls < 90) {
-      await new Promise(r => setTimeout(r, 4000));
-      polls++;
-      const pollResp = await fetch(result.urls.get, {
-        headers: { "Authorization": `Bearer ${token}` }
-      });
-      result = await pollResp.json();
-      setGenStatus(toolId, `Processing... (${result.status}, ~${polls * 4}s elapsed)`, "loading");
-    }
-
-    if (result.status === "succeeded") {
-      const url = Array.isArray(result.output) ? result.output[0] : result.output;
-      if (url) {
-        showVideo(toolId, url);
-        setGenStatus(toolId, "Done! Video generated.", "success");
-      } else {
-        setGenStatus(toolId, "Succeeded but no output URL returned.", "error");
-      }
-    } else if (polls >= 90) {
-      setGenStatus(toolId, "Timed out waiting. Check replicate.com/predictions for your result.", "error");
-    } else {
-      setGenStatus(toolId, "Failed: " + (result.error || result.status), "error");
-    }
-  } catch (e) {
-    if (e.message && e.message.includes("fetch")) {
-      setGenStatus(toolId, "Network error — this feature requires opening the file locally or via GitHub Pages, not the claude.ai preview.", "error");
-    } else {
-      setGenStatus(toolId, "Error: " + e.message, "error");
-    }
-  }
-
-  btn.disabled = false;
-}
-
-function setGenStatus(id, msg, type) {
-  const el = document.getElementById("gen-status-" + id);
-  if (el) { el.textContent = msg; el.className = "gen-status " + (type || ""); }
-}
-function showVideo(id, url) {
-  const v = document.getElementById("gen-video-" + id);
-  if (v) { v.src = url; v.style.display = "block"; }
-}
-function hideVideo(id) {
-  const v = document.getElementById("gen-video-" + id);
-  if (v) { v.src = ""; v.style.display = "none"; }
-}
-
-// ── Clear all ──
-function clearAllData() {
-  if (!confirm("Reset all statuses, ratings and notes? Cannot be undone.")) return;
-  state = {}; saveState(); renderCards(); applyFilters();
-}
-
-// ── Badge CSS class ──
-function catClass(cat) {
-  return { "code-driven": "badge-cat code", "agentic": "badge-cat agentic", "cloud-api": "badge-cat cloud" }[cat] || "badge-cat";
-}
-
-// ── Render ──
-function renderCards() {
-  const grid = document.getElementById("card-grid");
+// ─── Render explorer grid ──────────────────────────────────────────────────
+function renderGrid() {
+  const grid = document.getElementById("grid");
   grid.innerHTML = "";
-
   TOOLS.forEach(tool => {
     const ts = getTS(tool.id);
     const statusBtns = ["untried","testing","tested","favorite"].map(s =>
-      `<button class="status-btn${ts.status===s?" active-"+s:""}" data-status="${s}" onclick="setStatus('${tool.id}','${s}')">${{untried:"Untried",testing:"Testing",tested:"Tested",favorite:"Favorite"}[s]}</button>`
+      `<button class="status-btn${ts.status===s?" active-"+s:""}" data-s="${s}" onclick="setStatus('${tool.id}','${s}')">${{untried:"Untried",testing:"Testing",tested:"Tested",favorite:"Favorite"}[s]}</button>`
     ).join("");
     const starsHtml = Array.from({length:5},(_,i)=>
       `<span class="star${i<ts.stars?" filled":""}" onclick="setStars('${tool.id}',${i+1})">&#9733;</span>`
     ).join("");
     const linkBtns = Object.entries(tool.links||{}).map(([k,v])=>
-      `<a href="${v}" target="_blank" rel="noopener" class="link-btn">${{github:"GitHub",docs:"Docs",demo:"Demo"}[k]||k}</a>`
+      `<a href="${v}" target="_blank" rel="noopener" class="link-btn">${{github:"GitHub",docs:"Docs"}[k]||k}</a>`
     ).join("");
+    // HF and web demo links
+    let demoLinks = "";
+    if (tool.hfSpace) demoLinks += `<a href="${tool.hfSpace}" target="_blank" rel="noopener" class="link-btn">Try on HuggingFace</a>`;
+    if (tool.hfI2V) demoLinks += `<a href="${tool.hfI2V}" target="_blank" rel="noopener" class="link-btn">HF Image-to-Video</a>`;
+    if (tool.webDemo) demoLinks += `<a href="${tool.webDemo}" target="_blank" rel="noopener" class="link-btn">Web Demo</a>`;
+
     const setupHtml = (tool.setup||[]).map((s,i)=>
-      `<div><div class="setup-step-label">${s.label}</div><div class="code-row"><code>${s.cmd.replace(/</g,"&lt;")}</code><button id="copy-${tool.id}-${i}" class="copy-btn" onclick="copyCmd('${tool.id}',${i})">Copy</button></div></div>`
+      `<div><div class="step-label">${s.label}</div><div class="code-row"><code>${s.cmd.replace(/</g,"&lt;")}</code><button id="cpbtn-${tool.id}-${i}" class="copy-btn" onclick="copyCmd('${tool.id}',${i})">Copy</button></div></div>`
     ).join("");
-
-    // Create animation section
-    const hasDemo = tool.hfSpace || tool.webDemo;
-    const hasReplicate = !!tool.replicateModel;
-    let createSection = "";
-    if (hasDemo || hasReplicate) {
-      let demoLinks = "";
-      if (tool.hfSpace) demoLinks += `<a href="${tool.hfSpace}" target="_blank" rel="noopener" class="demo-btn demo-btn-hf">Try Free on HuggingFace</a>`;
-      if (tool.webDemo) demoLinks += `<a href="${tool.webDemo}" target="_blank" rel="noopener" class="demo-btn demo-btn-web">Open Web Demo</a>`;
-
-      let genPanel = "";
-      if (hasReplicate) {
-        genPanel = `
-          <button class="gen-toggle" onclick="toggleGenerate('${tool.id}')">
-            <span>Generate animation via Replicate API</span>
-            <span class="toggle-arrow" id="gen-arrow-${tool.id}">v</span>
-          </button>
-          <div class="gen-body" id="gen-body-${tool.id}">
-            <div class="gen-model-row">
-              <span class="gen-model-label">Model ID:</span>
-              <input class="gen-model-input" id="gen-model-${tool.id}" value="${tool.replicateModel}" placeholder="owner/model-name">
-            </div>
-            <textarea class="gen-prompt" id="gen-prompt-${tool.id}" placeholder="Describe your animation in detail... (e.g. 'A slow camera push through a foggy forest at dawn')"></textarea>
-            <div class="gen-actions">
-              <button class="btn-generate" id="gen-btn-${tool.id}" onclick="generateAnimation('${tool.id}')">Generate</button>
-              <span class="gen-status" id="gen-status-${tool.id}"></span>
-            </div>
-            <div class="gen-output"><video id="gen-video-${tool.id}" controls></video></div>
-          </div>
-        `;
-      }
-
-      createSection = `
-        <div class="create-section">
-          <div class="section-label">Create Animation</div>
-          ${demoLinks ? `<div class="demo-links">${demoLinks}</div>` : ""}
-          ${genPanel}
-        </div>
-      `;
-    }
-
-    const noteDisplay = ts.notes ? "block" : "none";
-    const noteBtnDisplay = ts.notes ? "none" : "block";
+    const noteShow = ts.notes ? "block" : "none", noteBtnShow = ts.notes ? "none" : "block";
 
     const card = document.createElement("div");
-    card.className = `card status-${ts.status}`;
-    card.id = "card-" + tool.id;
+    card.className = `card status-${ts.status}`; card.id = "card-" + tool.id;
     card.innerHTML = `
       <div class="card-header">
-        <div class="tool-icon" style="background:${tool.iconBg}">${tool.abbrev}</div>
+        <div class="card-icon" style="background:${tool.iconBg}">${tool.abbrev}</div>
         <div class="card-title-area">
-          <div class="card-title">${tool.name} <span class="badge ${catClass(tool.category)}">${tool.catLabel}</span></div>
-          <div class="card-subtitle">by ${tool.org}</div>
+          <div class="card-title">${tool.name} <span class="badge ${bc(tool.category)}">${tool.catLabel}</span></div>
+          <div class="card-sub">by ${tool.org}</div>
         </div>
       </div>
       <div class="meta-row">
-        <span class="badge badge-lic">${tool.license}</span>
-        <span class="badge badge-cost ${tool.costType}">${tool.cost}</span>
+        <span class="badge bl">${tool.license}</span>
+        <span class="badge bp ${tool.costType}">${tool.cost}</span>
       </div>
       <div class="card-desc">${tool.desc}</div>
       <div class="hw-bar">
@@ -1139,38 +1162,40 @@ function renderCards() {
         <div class="hw-item"><span>RAM</span>${tool.hw.ram}</div>
         <div class="hw-item"><span>OS</span>${tool.hw.os}</div>
       </div>
-      ${createSection}
       <div>
-        <div class="links-row">${linkBtns}
-          ${setupHtml ? `<button class="setup-toggle" onclick="toggleSetup('${tool.id}')"><span>Quick Setup</span><span style="font-size:0.65rem;color:var(--text3)">v</span></button>` : ""}
+        <div class="links-row">${linkBtns}${demoLinks}
+          ${setupHtml ? `<button class="toggle-btn" onclick="toggleSetup('${tool.id}')">Quick Setup</button>` : ""}
         </div>
-        ${setupHtml ? `<div class="setup-panel" id="setup-panel-${tool.id}" style="margin-top:6px">${setupHtml}</div>` : ""}
+        ${setupHtml ? `<div class="expand-panel" id="setup-${tool.id}" style="margin-top:5px">${setupHtml}</div>` : ""}
       </div>
       <div>
-        <div class="section-label" style="margin-bottom:6px">Your Status</div>
+        <div class="sec-label">Your Status</div>
         <div class="status-row">${statusBtns}</div>
       </div>
       <div class="stars-row">
-        <div class="section-label" style="margin-bottom:0">Rating</div>
+        <div class="sec-label" style="margin:0">Rating</div>
         <div class="stars" id="stars-${tool.id}">${starsHtml}</div>
-        <span id="star-lbl-${tool.id}" style="font-size:0.74rem;color:var(--text3)">${ts.stars>0?ts.stars+"/5":""}</span>
+        <span id="starlbl-${tool.id}" style="font-size:0.72rem;color:var(--text3)">${ts.stars>0?ts.stars+"/5":""}</span>
       </div>
       <div class="notes-wrap">
-        <button id="notes-btn-${tool.id}" class="notes-toggle" style="display:${noteBtnDisplay}" onclick="toggleNotes('${tool.id}')">+ Add personal notes...</button>
-        <textarea id="notes-ta-${tool.id}" class="notes-input" placeholder="Your notes, findings, install issues, impressions..." style="display:${noteDisplay}" oninput="saveNote('${tool.id}')">${ts.notes||""}</textarea>
-        <div id="notes-saved-${tool.id}" class="notes-saved">Saved</div>
+        <button id="notesbtn-${tool.id}" class="notes-toggle" style="display:${noteBtnShow}" onclick="toggleNotes('${tool.id}')">+ Add personal notes...</button>
+        <textarea id="notes-${tool.id}" class="notes-ta" placeholder="Your notes, findings, install issues, impressions..." style="display:${noteShow}" oninput="saveNote('${tool.id}')">${ts.notes||""}</textarea>
+        <div id="notessaved-${tool.id}" class="notes-saved">Saved</div>
       </div>
     `;
     grid.appendChild(card);
   });
-
   const empty = document.createElement("div");
   empty.id = "empty-state"; empty.className = "empty-state"; empty.style.display = "none";
   empty.textContent = "No tools match your filters.";
   grid.appendChild(empty);
 }
 
-loadState(); renderCards(); applyFilters();
+// ─── Init ──────────────────────────────────────────────────────────────────
+loadState();
+renderGrid();
+renderToolList();
+filterCards();
 </script>
 </body>
 </html>
