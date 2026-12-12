@@ -901,6 +901,15 @@ function updateActionBar() {
       ? "Upload an image above first, then click Generate"
       : "Will generate via Replicate API (" + selectedOpt.model + ")";
     statusEl.className = "action-status";
+  } else if (selectedOpt.action === "fal") {
+    const needsImg = selectedOpt.isI2V && !uploadedImageDataUri;
+    genBtn.disabled = needsImg; genBtn.style.display = "inline-block";
+    openBtn.style.display = "none";
+    copyBtn.style.display = "none";
+    statusEl.textContent = needsImg
+      ? "Upload an image above first, then click Generate"
+      : "Will generate via fal.ai (" + selectedOpt.model + ")";
+    statusEl.className = "action-status";
   } else if (selectedOpt.action === "open") {
     genBtn.disabled = true; genBtn.style.display = "none";
     openBtn.style.display = "inline-block";
