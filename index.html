@@ -534,6 +534,8 @@
 <div class="grid" id="grid"></div>
 
 <script>
+const REPLICATE_BASE = 'https://animation.ruttkute.workers.dev';
+
 // ─── Tool definitions ───────────────────────────────────────────────────────
 
 const TOOLS = [
@@ -808,7 +810,7 @@ async function testConnection() {
   if (!token) { ok.textContent = "No token entered"; ok.style.color = "#fca5a5"; ok.style.display = "inline"; setTimeout(() => { ok.style.display = "none"; ok.style.color = "#22c55e"; }, 3000); return; }
   ok.textContent = "Testing..."; ok.style.display = "inline"; ok.style.color = "#93c5fd";
   try {
-    const r = await fetch("https://api.replicate.com/v1/account", { headers: { "Authorization": `Bearer ${token}` } });
+    const r = await fetch(`${REPLICATE_BASE}/v1/account`, { headers: { "Authorization": `Bearer ${token}` } });
     const d = await r.json();
     if (r.ok) { ok.textContent = "Connected as " + (d.username || "user"); ok.style.color = "#86efac"; }
     else { ok.textContent = "Auth failed: " + (d.detail || r.status); ok.style.color = "#fca5a5"; }
@@ -954,7 +956,7 @@ async function runGenerate() {
   resetOutput();
 
   try {
-    const resp = await fetch(`https://api.replicate.com/v1/models/${selectedOpt.model}/predictions`, {
+    const resp = await fetch(`${REPLICATE_BASE}/v1/models/${selectedOpt.model}/predictions`, {
       method: "POST",
       headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ input })
@@ -975,7 +977,8 @@ async function runGenerate() {
     while (!["succeeded","failed","canceled"].includes(result.status) && polls < 90) {
       await new Promise(r => setTimeout(r, 4000));
       polls++;
-      const pr = await fetch(result.urls.get, { headers: { "Authorization": `Bearer ${token}` } });
+      const pollUrl = result.urls.get.replace('https://api.replicate.com', REPLICATE_BASE);
+      const pr = await fetch(pollUrl, { headers: { "Authorization": `Bearer ${token}` } });
       result = await pr.json();
       setStatus2(`Processing... (${result.status}, ${polls * 4}s elapsed)`, "loading");
     }
