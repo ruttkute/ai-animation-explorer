@@ -754,9 +754,9 @@ const STUDIO_OPTS = {
   ],
   image: [
     { key:"wan21-i2v-fal", label:"Wan2.1 I2V", note:"Animate your photo — via fal.ai (free $1 credit)", badge:"fal", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
-      action:"fal", model:"fal-ai/wan-i2v", input:{}, isI2V:true },
+      action:"fal", model:"fal-ai/wan/v2.2-a14b/image-to-video", input:{}, isI2V:true },
     { key:"ltx-i2v-fal", label:"LTX-Video I2V", note:"Fast image-to-video — via fal.ai", badge:"fal", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
-      action:"fal", model:"fal-ai/ltx-video-13b-distilled/image-to-video", input:{}, isI2V:true },
+      action:"fal", model:"fal-ai/ltx-video/image-to-video", input:{}, isI2V:true },
     { key:"animatediff-rp2", label:"AnimateDiff", note:"Stylize and animate your image — Replicate", badge:"api", iconBg:"linear-gradient(135deg,#c026d3,#9333ea)", abbrev:"AD",
       action:"replicate", model:"lucataco/animate-diff", input:{ gif_duration:"3s" }, isI2V:true },
     { key:"wan21-i2v-hf", label:"Wan2.1 I2V (Free demo)", note:"No API key — opens on Replicate playground", badge:"free", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
@@ -981,8 +981,8 @@ async function runGenerate() {
         body: JSON.stringify(input)
       });
       if (!sub.ok) {
-        let msg = sub.status;
-        try { const j = await sub.json(); msg = j.detail || j.message || j.error || msg; } catch {}
+        let msg = `HTTP ${sub.status}`;
+        try { const j = await sub.json(); msg = `HTTP ${sub.status}: ` + (j.detail || j.message || j.error || JSON.stringify(j)); } catch {}
         setStatus2("Error: " + msg, "error"); genBtn.disabled = false; return;
       }
       const { request_id } = await sub.json();
