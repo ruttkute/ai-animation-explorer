@@ -546,9 +546,9 @@ const TOOLS = [
     desc:"State-of-the-art open-source text/image-to-video by Alibaba. Best open model for quality in 2026. Supports 480p and 720p.",
     hw:{ gpu:"16-24 GB VRAM", ram:"12+ GB", os:"Linux / Win" },
     hfSpace:"https://huggingface.co/spaces/Wan-AI/Wan2.1-T2V-14B",
-    hfI2V:"https://replicate.com/wan-ai/wan2.1-i2v-480p",
-    replicateModel:"wan-ai/wan2.1-t2v-480p",
-    replicateI2V:"wan-ai/wan2.1-i2v-480p",
+    hfI2V:"https://replicate.com/wavespeedai/wan-2.1-i2v-480p",
+    replicateModel:"wavespeedai/wan-2.1-t2v-480p",
+    replicateI2V:"wavespeedai/wan-2.1-i2v-480p",
     replicateInput:{ num_frames:16, num_inference_steps:20 },
     links:{ github:"https://github.com/Wan-Video/Wan2.1", docs:"https://github.com/Wan-Video/Wan2.1#readme" },
     setup:[
@@ -709,7 +709,7 @@ const TOOLS = [
     setup:[
       { label:"Install", cmd:"pip install replicate" },
       { label:"Set token", cmd:"export REPLICATE_API_TOKEN=r8_your_token" },
-      { label:"Run", cmd:"python -c \"import replicate; print(replicate.run('wan-ai/wan2.1-t2v-480p', input={'prompt':'A cat on a skateboard'}))\"" }
+      { label:"Run", cmd:"python -c \"import replicate; print(replicate.run('wavespeedai/wan-2.1-t2v-480p', input={'prompt':'A cat on a skateboard'}))\"" }
     ]
   },
   { id:"falai", abbrev:"FL", name:"fal.ai", org:"API service",
@@ -751,13 +751,13 @@ const STUDIO_OPTS = {
   ],
   image: [
     { key:"wan21-i2v-rp", label:"Wan2.1 I2V", note:"Animate your photo directly — via Replicate API", badge:"api", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
-      action:"replicate", model:"wan-ai/wan2.1-i2v-480p", input:{ num_frames:16, num_inference_steps:20 }, isI2V:true },
+      action:"replicate", model:"wavespeedai/wan-2.1-i2v-480p", input:{ num_frames:81 }, isI2V:true },
     { key:"ltx-i2v-rp", label:"LTX-Video I2V", note:"Fast image-to-video directly in dashboard — Replicate", badge:"api", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
-      action:"replicate", model:"lightricks/ltx-video", input:{}, isI2V:true },
+      action:"replicate", model:"lightricks/ltx-video", input:{ num_frames:25 }, isI2V:true },
     { key:"animatediff-rp2", label:"AnimateDiff", note:"Stylize and animate your image — Replicate", badge:"api", iconBg:"linear-gradient(135deg,#c026d3,#9333ea)", abbrev:"AD",
       action:"replicate", model:"lucataco/animate-diff", input:{ gif_duration:"3s" }, isI2V:true },
     { key:"wan21-i2v-hf", label:"Wan2.1 I2V (Free demo)", note:"No API key — opens on Replicate playground", badge:"free", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
-      action:"open", url:"https://replicate.com/wan-ai/wan2.1-i2v-480p" },
+      action:"open", url:"https://replicate.com/wavespeedai/wan-2.1-i2v-480p" },
     { key:"ltx-i2v-hf", label:"LTX-Video (Free demo)", note:"No API key — opens on Replicate playground", badge:"free", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
       action:"open", url:"https://replicate.com/lightricks/ltx-video" },
   ],
