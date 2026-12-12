@@ -406,16 +406,19 @@
 
 <!-- ─── API Key Bar ─── -->
 <div class="api-bar" id="api-bar">
-  <div class="api-label">Replicate API Token — needed for in-dashboard generation</div>
+  <div class="api-label">fal.ai API Key — needed for in-dashboard generation</div>
+  <div class="api-row">
+    <input type="password" class="api-input" id="fal-key-input" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:xxxx" oninput="saveFalKey()">
+    <span class="api-ok" id="fal-ok" style="display:none">Saved</span>
+  </div>
+  <div class="api-note">
+    Stored only in your browser. <a href="https://fal.ai/dashboard/keys" target="_blank" rel="noopener">Get a free key at fal.ai</a> — $1 free credit, no card needed. Set a spending cap in your fal.ai dashboard.
+  </div>
+  <div class="api-label" style="margin-top:12px;opacity:0.6">Replicate API Token (optional — for Replicate models)</div>
   <div class="api-row">
     <input type="password" class="api-input" id="api-token-input" placeholder="r8_xxxxxxxxxxxxxxxxxxxx" oninput="saveToken()">
     <span class="api-ok" id="api-ok" style="display:none">Saved</span>
-    <button class="btn-sm" onclick="testConnection()" style="font-size:0.72rem;padding:5px 11px">Test Connection</button>
-  </div>
-  <div class="api-note">
-    Stored only in your browser.
-    <a href="https://replicate.com/account/api-tokens" target="_blank" rel="noopener">Get a free token at replicate.com</a>
-    — includes free trial credits. Generation works when this file is open locally or on GitHub Pages.
+    <button class="btn-sm" onclick="testConnection()" style="font-size:0.72rem;padding:5px 11px">Test</button>
   </div>
 </div>
 
@@ -750,10 +753,10 @@ const STUDIO_OPTS = {
       action:"open", url:"https://generative-manim.vercel.app" },
   ],
   image: [
-    { key:"wan21-i2v-rp", label:"Wan2.1 I2V", note:"Animate your photo directly — via Replicate API", badge:"api", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
-      action:"replicate", model:"wavespeedai/wan-2.1-i2v-480p", input:{ num_frames:81 }, isI2V:true },
-    { key:"ltx-i2v-rp", label:"LTX-Video I2V", note:"Fast image-to-video directly in dashboard — Replicate", badge:"api", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
-      action:"replicate", model:"lightricks/ltx-video", input:{ num_frames:25 }, isI2V:true },
+    { key:"wan21-i2v-fal", label:"Wan2.1 I2V", note:"Animate your photo — via fal.ai (free $1 credit)", badge:"api", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
+      action:"fal", model:"fal-ai/wan-i2v", input:{}, isI2V:true },
+    { key:"ltx-i2v-fal", label:"LTX-Video I2V", note:"Fast image-to-video — via fal.ai", badge:"api", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
+      action:"fal", model:"fal-ai/ltx-video-13b-distilled/image-to-video", input:{}, isI2V:true },
     { key:"animatediff-rp2", label:"AnimateDiff", note:"Stylize and animate your image — Replicate", badge:"api", iconBg:"linear-gradient(135deg,#c026d3,#9333ea)", abbrev:"AD",
       action:"replicate", model:"lucataco/animate-diff", input:{ gif_duration:"3s" }, isI2V:true },
     { key:"wan21-i2v-hf", label:"Wan2.1 I2V (Free demo)", note:"No API key — opens on Replicate playground", badge:"free", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
@@ -793,6 +796,8 @@ function toggleApiBar() {
   if (open) {
     const t = localStorage.getItem("replicate-token");
     if (t) document.getElementById("api-token-input").value = t;
+    const f = localStorage.getItem("fal-key");
+    if (f) document.getElementById("fal-key-input").value = f;
   }
 }
 function saveToken() {
@@ -821,6 +826,15 @@ async function testConnection() {
   setTimeout(() => { ok.style.display = "none"; ok.style.color = "#22c55e"; }, 5000);
 }
 function getToken() { return localStorage.getItem("replicate-token") || document.getElementById("api-token-input").value.trim(); }
+function saveFalKey() {
+  const v = document.getElementById("fal-key-input").value.trim();
+  if (!v) return;
+  localStorage.setItem("fal-key", v);
+  const ok = document.getElementById("fal-ok");
+  ok.style.display = "inline"; ok.textContent = "Saved";
+  setTimeout(() => ok.style.display = "none", 1500);
+}
+function getFalKey() { return localStorage.getItem("fal-key") || document.getElementById("fal-key-input").value.trim(); }
 
 // ─── Studio: tabs ──────────────────────────────────────────────────────────
 function switchTab(tab, btn) {
@@ -919,16 +933,11 @@ function copySetup() {
 
 // ─── Studio: generate ──────────────────────────────────────────────────────
 async function runGenerate() {
-  if (!selectedOpt || selectedOpt.action !== "replicate") return;
-
-  const token = getToken();
-  if (!token) {
-    setStatus2("No API token. Click 'API Key' in the header to add your Replicate token.", "error");
-    return;
-  }
+  if (!selectedOpt || !["replicate","fal"].includes(selectedOpt.action)) return;
 
   // Build input
   const input = { ...selectedOpt.input };
+  const isFal = selectedOpt.action === "fal";
 
   if (activeTab === "text") {
     const prompt = document.getElementById("text-prompt").value.trim();
@@ -936,14 +945,12 @@ async function runGenerate() {
     input.prompt = prompt;
   } else if (activeTab === "image") {
     const prompt = document.getElementById("image-prompt").value.trim();
-    if (!uploadedImageFile) {
-      setStatus2("Upload an image first — drag a photo into the drop zone above.", "error");
-      return;
-    }
+    if (!uploadedImageFile) { setStatus2("Upload an image first — drag a photo into the drop zone above.", "error"); return; }
     if (!prompt) { setStatus2("Add a motion description so the model knows how to animate the image.", "error"); return; }
-    if (prompt) input.prompt = prompt;
+    input.prompt = prompt;
     setStatus2("Preparing image...", "loading");
-    input.image = await compressImage(uploadedImageDataUri);
+    const compressed = await compressImage(uploadedImageDataUri);
+    if (isFal) input.image_url = compressed; else input.image = compressed;
   } else if (activeTab === "code") {
     const code = document.getElementById("code-input").value.trim();
     if (code) input.prompt = "Create an animation based on this code: " + code.substring(0, 300);
@@ -952,56 +959,85 @@ async function runGenerate() {
 
   const genBtn = document.getElementById("btn-generate");
   genBtn.disabled = true;
-  setStatus2("Submitting to Replicate...", "loading");
   resetOutput();
 
   try {
-    const resp = await fetch(`${REPLICATE_BASE}/v1/models/${selectedOpt.model}/predictions`, {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ input })
-    });
-
-    if (!resp.ok) {
-      let msg = resp.status;
-      try { const j = await resp.json(); msg = j.detail || j.error || msg; } catch {}
-      setStatus2("Error: " + msg, "error");
-      genBtn.disabled = false;
-      return;
-    }
-
-    let result = await resp.json();
-    setStatus2("Processing... this usually takes 1-3 minutes.", "loading");
-
-    let polls = 0;
-    while (!["succeeded","failed","canceled"].includes(result.status) && polls < 90) {
-      await new Promise(r => setTimeout(r, 4000));
-      polls++;
-      const pollUrl = result.urls.get.replace('https://api.replicate.com', REPLICATE_BASE);
-      const pr = await fetch(pollUrl, { headers: { "Authorization": `Bearer ${token}` } });
-      result = await pr.json();
-      setStatus2(`Processing... (${result.status}, ${polls * 4}s elapsed)`, "loading");
-    }
-
-    if (result.status === "succeeded") {
-      const url = Array.isArray(result.output) ? result.output[0] : result.output;
-      if (url) {
-        showVideo(url);
-        setStatus2("Done! Your animation is ready.", "success");
-      } else {
-        setStatus2("Generation succeeded but no video URL returned.", "error");
+    if (isFal) {
+      const falKey = getFalKey();
+      if (!falKey) { setStatus2("No fal.ai key. Click 'API Key' in the header to add it.", "error"); genBtn.disabled = false; return; }
+      setStatus2("Submitting to fal.ai...", "loading");
+      const sub = await fetch(`https://queue.fal.run/${selectedOpt.model}`, {
+        method: "POST",
+        headers: { "Authorization": `Key ${falKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify(input)
+      });
+      if (!sub.ok) {
+        let msg = sub.status;
+        try { const j = await sub.json(); msg = j.detail || j.message || j.error || msg; } catch {}
+        setStatus2("Error: " + msg, "error"); genBtn.disabled = false; return;
       }
-    } else if (polls >= 90) {
-      setStatus2("Timed out. Check replicate.com/predictions for your result.", "error");
+      const { request_id } = await sub.json();
+      setStatus2("Queued — waiting for GPU...", "loading");
+      let polls = 0;
+      while (polls < 90) {
+        await new Promise(r => setTimeout(r, 5000));
+        polls++;
+        const st = await fetch(`https://queue.fal.run/${selectedOpt.model}/requests/${request_id}/status`, {
+          headers: { "Authorization": `Key ${falKey}` }
+        });
+        const sd = await st.json();
+        if (sd.status === "COMPLETED") {
+          const res = await fetch(`https://queue.fal.run/${selectedOpt.model}/requests/${request_id}`, {
+            headers: { "Authorization": `Key ${falKey}` }
+          });
+          const data = await res.json();
+          const url = data.video?.url || (Array.isArray(data.outputs) ? data.outputs[0] : null);
+          if (url) { showVideo(url); setStatus2("Done! Your animation is ready.", "success"); }
+          else { setStatus2("Done but no video URL in response.", "error"); }
+          genBtn.disabled = false; return;
+        } else if (sd.status === "FAILED") {
+          setStatus2("Failed: " + (sd.error || "unknown error"), "error"); genBtn.disabled = false; return;
+        }
+        setStatus2(`Processing... (${sd.status || "running"}, ${polls * 5}s elapsed)`, "loading");
+      }
+      setStatus2("Timed out after 7.5 minutes.", "error");
     } else {
-      setStatus2("Failed: " + (result.error || result.status), "error");
+      const token = getToken();
+      if (!token) { setStatus2("No Replicate token. Click 'API Key' in the header.", "error"); genBtn.disabled = false; return; }
+      setStatus2("Submitting to Replicate...", "loading");
+      const resp = await fetch(`${REPLICATE_BASE}/v1/models/${selectedOpt.model}/predictions`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ input })
+      });
+      if (!resp.ok) {
+        let msg = resp.status;
+        try { const j = await resp.json(); msg = j.detail || j.error || msg; } catch {}
+        setStatus2("Error: " + msg, "error"); genBtn.disabled = false; return;
+      }
+      let result = await resp.json();
+      setStatus2("Processing... this usually takes 1-3 minutes.", "loading");
+      let polls = 0;
+      while (!["succeeded","failed","canceled"].includes(result.status) && polls < 90) {
+        await new Promise(r => setTimeout(r, 4000));
+        polls++;
+        const pollUrl = result.urls.get.replace('https://api.replicate.com', REPLICATE_BASE);
+        const pr = await fetch(pollUrl, { headers: { "Authorization": `Bearer ${token}` } });
+        result = await pr.json();
+        setStatus2(`Processing... (${result.status}, ${polls * 4}s elapsed)`, "loading");
+      }
+      if (result.status === "succeeded") {
+        const url = Array.isArray(result.output) ? result.output[0] : result.output;
+        if (url) { showVideo(url); setStatus2("Done! Your animation is ready.", "success"); }
+        else { setStatus2("Generation succeeded but no video URL returned.", "error"); }
+      } else if (polls >= 90) {
+        setStatus2("Timed out. Check replicate.com/predictions for your result.", "error");
+      } else {
+        setStatus2("Failed: " + (result.error || result.status), "error");
+      }
     }
   } catch(e) {
-    if (e.name === "TypeError" || (e.message && e.message.includes("fetch"))) {
-      setStatus2("Network error — check your internet connection. If this keeps happening, your token may have expired.", "error");
-    } else {
-      setStatus2("Error: " + e.message, "error");
-    }
+    setStatus2("Error: " + e.message, "error");
   }
   genBtn.disabled = false;
 }
