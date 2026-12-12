@@ -464,7 +464,7 @@
         </div>
         <textarea class="studio-textarea" id="image-prompt" rows="2" style="margin-top:8px"
           placeholder="Optional: describe the motion (e.g. 'camera slowly zooms in', 'subject walks forward', 'leaves blowing in wind')"></textarea>
-        <div style="font-size:0.72rem;color:var(--text3);margin-top:4px">Upload your image, write a motion description, pick a Replicate tool and click Generate — it animates right here in the dashboard. No external site needed. (Requires Replicate API key.)</div>
+        <div style="font-size:0.72rem;color:var(--text3);margin-top:4px">Upload your image, write a motion description, pick a tool and click Generate — it animates right here in the dashboard. No external site needed. (fal.ai tools require a fal.ai key; Replicate tools require a Replicate token.)</div>
       </div>
 
       <!-- Code tab -->
@@ -753,9 +753,9 @@ const STUDIO_OPTS = {
       action:"open", url:"https://generative-manim.vercel.app" },
   ],
   image: [
-    { key:"wan21-i2v-fal", label:"Wan2.1 I2V", note:"Animate your photo — via fal.ai (free $1 credit)", badge:"api", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
+    { key:"wan21-i2v-fal", label:"Wan2.1 I2V", note:"Animate your photo — via fal.ai (free $1 credit)", badge:"fal", iconBg:"linear-gradient(135deg,#1a56db,#3730a3)", abbrev:"W2",
       action:"fal", model:"fal-ai/wan-i2v", input:{}, isI2V:true },
-    { key:"ltx-i2v-fal", label:"LTX-Video I2V", note:"Fast image-to-video — via fal.ai", badge:"api", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
+    { key:"ltx-i2v-fal", label:"LTX-Video I2V", note:"Fast image-to-video — via fal.ai", badge:"fal", iconBg:"linear-gradient(135deg,#0ea5e9,#2563eb)", abbrev:"LX",
       action:"fal", model:"fal-ai/ltx-video-13b-distilled/image-to-video", input:{}, isI2V:true },
     { key:"animatediff-rp2", label:"AnimateDiff", note:"Stylize and animate your image — Replicate", badge:"api", iconBg:"linear-gradient(135deg,#c026d3,#9333ea)", abbrev:"AD",
       action:"replicate", model:"lucataco/animate-diff", input:{ gif_duration:"3s" }, isI2V:true },
@@ -856,8 +856,8 @@ function renderToolList() {
     const el = document.createElement("div");
     el.className = "tool-opt" + (selectedOpt && selectedOpt.key === opt.key ? " selected" : "");
     el.onclick = () => selectOpt(opt, el);
-    const badgeClass = { free:"badge-free", api:"badge-api", local:"badge-local", web:"badge-web" }[opt.badge] || "badge-api";
-    const badgeLabel = { free:"Free", api:"Replicate", local:"Local", web:"Web" }[opt.badge] || opt.badge;
+    const badgeClass = { free:"badge-free", api:"badge-api", fal:"badge-api", local:"badge-local", web:"badge-web" }[opt.badge] || "badge-api";
+    const badgeLabel = { free:"Free", api:"Replicate", fal:"fal.ai", local:"Local", web:"Web" }[opt.badge] || opt.badge;
     el.innerHTML = `
       <div class="tool-opt-icon" style="background:${opt.iconBg}">${opt.abbrev}</div>
       <div class="tool-opt-info">
